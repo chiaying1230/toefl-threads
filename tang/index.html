@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF8EC">
+  <title>唐詩英文單字測驗 · toEfu</title>
+  <meta name="description" content="看完唐詩英文影片，來挑戰詩裡的英文單字。Tang poems in English: a 5-question vocabulary quiz for each episode.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="toEfu">
+  <meta property="og:title" content="唐詩英文單字測驗 · toEfu">
+  <meta property="og:description" content="一首唐詩、五個英文單字。你能全對嗎？">
+  <meta property="og:url" content="https://toefu.app/tang/">
+  <meta property="og:image" content="https://toefu.app/og-image.png?v=5">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <style>
+    :root {
+      --paper: #FFF8EC; --card: #ffffff; --ink: #231F1C; --ink2: #7B7067; --line: #EADFCB;
+      --yellow: #FFD66B; --yellow-soft: #FFEDB5; --ok: #15803d; --ok-bg: #dcfce7; --bad: #b91c1c; --bad-bg: #fee2e2;
+      --indigo: #2C375B;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --paper: #17140f; --card: #211d17; --ink: #f4efe6; --ink2: #b3a796; --line: #3a3228;
+        --yellow: #FFD66B; --yellow-soft: #4a3d18; --ok: #4ade80; --ok-bg: #14532d; --bad: #fca5a5; --bad-bg: #7f1d1d;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--paper); color: var(--ink); }
+    body { font: 17px/1.55 "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+           -webkit-text-size-adjust: 100%; min-height: 100vh; }
+    .en { font-family: Georgia, "Times New Roman", serif; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+    header { display: flex; align-items: center; gap: 10px; padding: 6px 0 14px; }
+    header a { display: flex; align-items: center; gap: 8px; color: var(--ink2); text-decoration: none; font-weight: 700; }
+    header .series { margin-left: auto; font-size: 14px; color: var(--ink2); }
+    .card { background: var(--card); border: 2px solid var(--line); border-radius: 24px; padding: 20px; margin: 12px 0; }
+    h1 { font-size: 26px; margin: 4px 0 2px; letter-spacing: .04em; }
+    .sub { color: var(--ink2); margin: 0 0 6px; }
+    .poem { list-style: none; padding: 0; margin: 10px 0 0; }
+    .poem li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .poem li:first-child { border-top: 0; }
+    .poem .zh { font-size: 21px; letter-spacing: .18em; font-weight: 700; }
+    .poem .en { color: var(--ink2); font-size: 16px; }
+    .poem .txt { flex: 1; min-width: 0; }
+    .play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--card);
+            color: var(--ink); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+    .play:active { transform: scale(.96); }
+    .explainer { background: var(--yellow-soft); border-color: transparent; }
+    .label { font-size: 13px; font-weight: 700; color: var(--ink2); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+    .btn { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 999px; background: var(--yellow);
+           color: #231F1C; font-family: inherit; font-weight: 800; font-size: 18px; line-height: 1.2; cursor: pointer; padding: 14px 20px; text-align: center; text-decoration: none; margin-top: 12px; }
+    .btn.ghost { background: transparent; border: 2px solid var(--line); color: var(--ink); }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 14px; }
+    .progress i { display: block; height: 100%; background: var(--yellow); border-radius: 99px; transition: width .3s; }
+    .qmeta { display: flex; justify-content: space-between; color: var(--ink2); font-size: 14px; }
+    .prompt { font-size: 28px; font-weight: 800; margin: 8px 0 4px; word-break: break-word; }
+    .prompt.en { font-weight: 400; font-size: 25px; }
+    .hint { color: var(--ink2); margin: 0 0 8px; }
+    .opts { display: grid; gap: 10px; margin-top: 14px; }
+    .opt { min-height: 54px; border: 2px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink);
+           font-family: inherit; font-weight: 600; font-size: 19px; line-height: 1.3; text-align: left; padding: 12px 16px; cursor: pointer; }
+    .opt.en { font-family: Georgia, serif; font-weight: 400; }
+    .opt.right { background: var(--ok-bg); border-color: var(--ok); }
+    .opt.wrong { background: var(--bad-bg); border-color: var(--bad); }
+    .opt:disabled { cursor: default; }
+    .feedback { margin-top: 14px; border-radius: 16px; padding: 14px 16px; border: 2px solid var(--line); }
+    .feedback .verdict { font-weight: 800; margin-bottom: 6px; }
+    .feedback .verdict.ok { color: var(--ok); } .feedback .verdict.no { color: var(--bad); }
+    .word { display: flex; align-items: center; gap: 10px; }
+    .word b { font: 700 22px Georgia, serif; }
+    .muted { color: var(--ink2); }
+    .score { font-size: 56px; font-weight: 900; text-align: center; margin: 6px 0 0; }
+    .center { text-align: center; }
+    .review { list-style: none; padding: 0; margin: 8px 0 0; }
+    .review li { padding: 10px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; }
+    .review li:first-child { border-top: 0; }
+    .eps { list-style: none; padding: 0; margin: 0; }
+    .eps a { display: flex; justify-content: space-between; gap: 12px; color: var(--ink); text-decoration: none; padding: 14px 0; border-top: 1px solid var(--line); }
+    .eps li:first-child a { border-top: 0; }
+    footer { text-align: center; color: var(--ink2); font-size: 13px; margin-top: 18px; }
+    footer a { color: var(--ink2); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a href="../" aria-label="toEfu 首頁">
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="18" width="48" height="38" rx="12" fill="#E9D3A3"/><rect x="8" y="12" width="48" height="38" rx="12" fill="#FFF6E0" stroke="#E7CF9C" stroke-width="2"/><circle cx="23.5" cy="31" r="3.2" fill="#3B2F2F"/><circle cx="40.5" cy="31" r="3.2" fill="#3B2F2F"/><ellipse cx="17.5" cy="37" rx="4" ry="2.4" fill="#FFB4A8"/><ellipse cx="46.5" cy="37" rx="4" ry="2.4" fill="#FFB4A8"/><path d="M28.5 37.5q3.5 3.5 7 0" stroke="#3B2F2F" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+        toEfu
+      </a>
+      <span class="series">唐詩英文 Tang Poems in English</span>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <footer>詩文為公有領域；英譯與解說為 toEfu 原創。<br><a href="../">到 toEfu 學更多英文單字</a></footer>
+  </div>
+  <script src="data.js"></script>
+  <script src="tang.js"></script>
+</body>
+</html>
