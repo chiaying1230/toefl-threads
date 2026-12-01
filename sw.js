@@ -1,7 +1,7 @@
 // toEfu service worker: offline cache (cache first, refreshed in the background) + push notifications.
 /* global importScripts, firebase */
 // Bump on every deploy: the new worker then downloads the whole new version at once.
-var CACHE = "toefu-v24";
+var CACHE = "toefu-v25";
 var SHELL = [
   "./", "index.html", "css/style.css", "js/core.js", "js/store.js", "js/app.js", "js/firebase-config.js",
   "js/data/base.js",

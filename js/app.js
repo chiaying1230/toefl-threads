@@ -429,15 +429,31 @@
 
   // ---------- Word of the day ----------
   var WOTD_KEY = "toefu.wotdHidden";
+  var TANG_KEY = "toefu.tangHidden";   // 唐詩英文 quiz banner on Home (toefu.app/tang/)
 
   // Top of Home: one row with the word-list button and the vocabulary-test button. The word-list button shows
   // the lists that are on and opens the chips (one per list) that toggle them for the Word of the Day, quizzes and flashcards.
   var packsOpen = false;
+  // Entry to the Tang poem quiz (tang/), linked from the 唐詩英文 videos ("連結在主頁").
+  function tangBannerHtml() {
+    var hidden = null;
+    try { hidden = localStorage.getItem(TANG_KEY); } catch (e) { /* ignore */ }
+    if (hidden) return "";
+    return '<div class="tang-banner"><a href="tang/" class="tang-link">🌙 <span><b>' + T("Tang poems in English", "唐詩英文") + "</b> · " +
+      T("vocabulary quiz", "單字測驗") + '</span><span class="tang-go">›</span></a><button class="notice-x" data-tang-hide aria-label="Hide">✕</button></div>';
+  }
+
+  // Same entry on the first-visit welcome screens, for people arriving from the video links.
+  function tangWelcomeHtml() {
+    return '<a class="notice tang-welcome" href="tang/"><span class="notice-text">🌙 <b>Just watched a Tang poem video?</b> Take the quiz →' +
+      '<br><span class="muted small">剛看完唐詩英文影片？直接去挑戰單字測驗 →</span></span></a>';
+  }
+
   function homeBarHtml() {
     var on = st().prefs.packs && st().prefs.packs.length ? st().prefs.packs : ["toefl"];
     var names = C.PACK_META.filter(function (m) { return on.indexOf(m.id) >= 0; }).map(function (m) { return m.name; }).join(", ");
     var html = '<div class="home-bar"><button class="chip packs-btn' + (packsOpen ? " open" : "") + '" data-packs-open aria-expanded="' + packsOpen + '" aria-label="Word lists: ' + esc(names) + '">' +
-      '<span class="packs-names">📚 ' + esc(names) + '</span><span class="packs-caret">▾</span></button>' + quizEntryHtml() + "</div>";
+      '<span class="packs-names">📚 ' + esc(names) + '</span><span class="packs-caret">▾</span></button>' + quizEntryHtml() + "</div>" + tangBannerHtml();
     if (packsOpen) {
       html += '<div class="pack-strip">' + C.PACK_META.map(function (m) {
         return '<button class="chip' + (on.indexOf(m.id) >= 0 ? " active" : "") + '" data-pack-toggle="' + m.id + '">' + esc(m.name) + "</button>";
@@ -1881,7 +1897,7 @@
     var html = "";
     if (ob.step === -1) {
       var app = inAppBrowser();
-      body.innerHTML = dots + '<div class="ob-content"><div class="ob-hero">' + tofuSvg(120) + "</div><h2>" + B("Welcome to toEfu", "歡迎來到 toEfu") + "</h2>" +
+      body.innerHTML = dots + '<div class="ob-content"><div class="ob-hero">' + tofuSvg(120) + "</div><h2>" + B("Welcome to toEfu", "歡迎來到 toEfu") + "</h2>" + tangWelcomeHtml() +
         '<p class="muted">Learn English words from funny threads. Sign in first so your level, likes, saved words and streak are kept in your account — on every phone, every time you open the app.</p>' +
         '<p class="muted small">從好笑的串文學英文單字。先登入，你的程度、按讚、收藏單字和連續天數都會存在帳號裡，換手機也不會不見。</p>' +
         (app ? '<div class="notice"><div class="notice-text"><b>You\'re in the ' + app + ' app\'s browser.</b> Google sign-in doesn\'t work here. Tap <b>⋯</b> and choose <b>Open in browser</b>（在瀏覽器開啟）.</div></div>' : "") +
@@ -1895,6 +1911,7 @@
     if (ob.step === 0) {
       var lang = st().settings.lang || "en";
       html = '<div class="ob-hero">' + tofuSvg(120) + '</div><h2>' + (ob.editing ? B("Your level", "你的程度") : B("Welcome to toEfu", "歡迎來到 toEfu")) + "</h2>" +
+        (ob.editing || ob.login ? "" : tangWelcomeHtml()) +
         (ob.editing ? "" : '<div class="ob-lang"><span class="muted small">Interface · 介面語言</span><div class="goal-pick">' +
           [["en", "English"], ["bi", "English + 中文"]].map(function (l) {
             return '<button class="chip' + (lang === l[0] ? " active" : "") + '" data-lang="' + l[0] + '">' + l[1] + "</button>";
@@ -2183,6 +2200,7 @@
     else if (d.cancelEdit !== undefined) { editingProfile = false; draft = null; renderProfile(); }
     else if (d.removePhoto !== undefined) { draft.photo = ""; refreshDraftPreview(); }
     else if (d.lang) setLang(d.lang);
+    else if (d.tangHide !== undefined) { try { localStorage.setItem(TANG_KEY, "1"); } catch (e) { /* ignore */ } renderWordOfDay(); }
     else if (d.wotdHide !== undefined) { try { localStorage.setItem(WOTD_KEY, C.dayKey()); } catch (e) { /* ignore */ } renderWordOfDay(); }
     else if (d.packsOpen !== undefined) { packsOpen = !packsOpen; renderWordOfDay(); }
     else if (d.wotdShow !== undefined) { try { localStorage.removeItem(WOTD_KEY); } catch (e) { /* ignore */ } renderWordOfDay(); }

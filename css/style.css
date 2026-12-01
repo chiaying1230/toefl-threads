@@ -653,6 +653,11 @@ body.in-thread .toast { bottom: calc(var(--tabbar-h) + 72px + env(safe-area-inse
 .packs-caret { flex: none; color: var(--muted); transition: transform 0.15s ease; }
 .packs-btn.open .packs-caret { transform: rotate(180deg); }
 .quiz-chip { flex: none; color: var(--text); }
+/* Home + welcome: entry to the Tang poem quiz (tang/) */
+.tang-banner { display: flex; align-items: center; gap: 6px; margin: 8px 16px 0; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.tang-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; color: var(--text); text-decoration: none; font-size: calc(14px * var(--fs)); }
+.tang-go { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; }
+.notice.tang-welcome { display: block; margin: 12px 0 4px; color: var(--text); text-decoration: none; }
 .stat-link { color: var(--muted); text-decoration: none; }
 
 /* Review quiz (Review tab → Quiz) */
