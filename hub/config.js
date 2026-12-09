@@ -1,2 +1,2 @@
-// Release gate: enable only after the matching Firestore rules and domain checks pass.
-window.HUB_CONFIG = Object.freeze({ collectionEnabled: false, consentVersion: 1, readplusAiUrl: '' });
+// Matching private Firestore rules are published; each account must still consent.
+window.HUB_CONFIG = Object.freeze({ collectionEnabled: true, consentVersion: 1, readplusAiUrl: 'https://toefu-readplus-api.chiaying999wen.chatgpt.site/api/hub-grade' });

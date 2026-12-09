@@ -30,7 +30,7 @@
   document.addEventListener('visibilitychange',()=>{const s=window.__rp9?.S;if(document.hidden&&s)hubReadplusCapture(s,true);});
   HubAccount.subscribe(s=>{
     if(!s.consented)recoveredUid=null;
-    if(s.consented&&recoveredUid!==s.user.uid){recoveredUid=s.user.uid;try{recorder.recover();}catch(e){error(e);}}
+    if(s.consented&&recoveredUid!==s.user.uid){recoveredUid=s.user.uid;try{recorder.recover();lastError='';}catch(e){error(e);}}
     if(runId&&(s.user?.uid||null)!==owner){runId=null;location.reload();return;}
     const labels={preview:'本機預覽，不會送出閱讀紀錄。',loading:'正在確認帳號…',checking:'正在確認紀錄設定…','signed-out':'尚未登入',disabled:'已登入；新紀錄上傳尚未啟用。','needs-consent':'請回入口確認紀錄說明。',connected:'閱讀紀錄同步已啟用',error:'暫時無法連線'};
     $('hub-state').textContent=lastError||s.error||labels[s.status]+(s.pending?` · ${s.pending} 筆待同步`:'');
