@@ -3,8 +3,8 @@
   'use strict';
   function createHubAccount(options) {
     const { firebase, storage, config, preview = false } = options;
-    const tools = new Set(['hub', 'pr97', 'readplus']);
-    const kinds = new Set(['open', 'start', 'choice', 'result', 'message', 'abandon', 'trace', 'snapshot']);
+    const tools = new Set(['hub', 'pr97', 'readplus', 'where-they-sit', 'zhuyin', 'quickdo', 'kj', 'caption']);
+    const kinds = new Set(['open', 'start', 'choice', 'result', 'message', 'abandon', 'trace', 'snapshot', 'page', 'hint', 'action']);
     const listeners = new Set();
     const state = { ready: false, user: null, consented: false, status: 'loading', pending: 0, error: '' };
     let auth, db, epoch = 0, flushing = false;
@@ -69,7 +69,7 @@
         state.pending = queue(user.uid).length;
         const snap = await db.collection('hubUsers').doc(user.uid).get({ source: 'server' });
         if (!current(user.uid, token)) return;
-        state.consented = snap.exists && snap.data().consentVersion === config.consentVersion;
+        state.consented = snap.exists && snap.data().consentVersion >= config.consentVersion;
         state.status = state.consented ? 'connected' : 'needs-consent';
         emit(); void flush();
       } catch (error) {

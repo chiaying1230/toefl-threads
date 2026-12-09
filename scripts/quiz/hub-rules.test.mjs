@@ -18,7 +18,7 @@ test('only the owner can consent; clients cannot assign roles or a different con
   await assertFails(setDoc(doc(guest,'hubUsers','alice'),consent()));
   await assertFails(setDoc(doc(bob,'hubUsers','alice'),consent()));
   await assertFails(setDoc(doc(alice,'hubUsers','alice'),{...consent(),role:'admin'}));
-  await assertFails(setDoc(doc(alice,'hubUsers','alice'),{...consent(),consentVersion:2}));
+  await assertFails(setDoc(doc(alice,'hubUsers','alice'),{...consent(),consentVersion:3}));
   await assertSucceeds(setDoc(doc(alice,'hubUsers','alice'),consent()));
   await assertFails(getDoc(doc(bob,'hubUsers','alice')));
 });
@@ -63,4 +63,27 @@ test('READ+ trace chunks and results are private and limited to the current cons
   await assertFails(getDoc(ref(bob)));
   await assertFails(setDoc(ref(bob,'alice','22222222-1234-1234-1234-123456789abc'),event({tool:'readplus',kind:'result'})));
   await assertFails(setDoc(ref(alice,'alice','22222222-1234-1234-1234-123456789abc'),event({tool:'readplus',kind:'message'})));
+});
+
+test('expanded tools require consent 2 while pending consent-1 records remain valid',async()=>{
+ await setDoc(doc(alice,'hubUsers','alice'),consent());
+ await assertFails(setDoc(ref(alice),event({tool:'zhuyin',kind:'result',consentVersion:1})));
+ await assertFails(setDoc(ref(alice),event({tool:'zhuyin',kind:'result',consentVersion:2})));
+ await assertSucceeds(setDoc(doc(alice,'hubUsers','alice'),{...consent(),consentVersion:2}));
+ await assertFails(setDoc(doc(alice,'hubUsers','alice'),consent()));
+ await assertSucceeds(setDoc(ref(alice),event({tool:'zhuyin',kind:'result',consentVersion:2})));
+ await assertSucceeds(setDoc(ref(alice,'alice','22222222-1234-1234-1234-123456789abc'),event()));
+ await assertFails(getDoc(ref(bob)));
+});
+
+test('QuickDo workspace state is owner-private, consented and revision checked',async()=>{
+ const r=db=>doc(db,'hubUsers','alice','workspaces','quickdo_tasks');
+ const state={tool:'quickdo',key:'tasks',data:'[]',revision:1,updatedAt:serverTimestamp()};
+ await setDoc(doc(alice,'hubUsers','alice'),consent());await assertFails(setDoc(r(alice),state));
+ await setDoc(doc(alice,'hubUsers','alice'),{...consent(),consentVersion:2});await assertSucceeds(setDoc(r(alice),state));
+ await assertFails(getDoc(r(bob)));await assertFails(setDoc(r(bob),{...state,revision:2}));
+ await assertFails(setDoc(r(alice),state));await assertSucceeds(setDoc(r(alice),{...state,revision:2}));
+ await assertFails(setDoc(r(alice),{...state,revision:3,role:'teacher'}));
+ await assertFails(setDoc(r(alice),{...state,revision:3,data:'x'.repeat(400001)}));
+ await assertFails(getDocs(collection(bob,'hubUsers','alice','workspaces')));
 });

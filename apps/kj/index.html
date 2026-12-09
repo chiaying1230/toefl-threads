@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#285749">
+  <meta name="description" content="從各自的想法，到共同的理解。KJ 法課堂小組討論輔助工具。">
+  <title>KJ 島嶼 · 一起看見想法的形狀</title>
+  <link rel="stylesheet" href="styles.css">
+  
+<meta name="hub-tool" content="kj"><link rel="stylesheet" href="../../hub/tool.css"></head>
+<body><div id="hub-bar"><a href="../../hub/index.html">回工具入口</a><span id="hub-state" role="status">正在確認帳號…</span><span id="hub-data-state" role="status"></span><button id="hub-export" type="button">匯出待同步資料</button><button id="hub-signout" type="button" hidden>登出</button></div><section id="hub-gate" role="dialog" aria-modal="true" aria-labelledby="hub-gate-title"><div><h2 id="hub-gate-title">從自己的帳號開始</h2><p id="hub-gate-message">正在確認登入狀態…</p><button id="hub-login" type="button" disabled>使用 Google 登入</button><button id="hub-retry" type="button">重新連線</button><a href="../../hub/index.html">回入口確認紀錄說明</a></div></section>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <div id="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="dialog-root"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="../../js/firebase-config.js"></script><script src="../../hub/config.js"></script><script src="../../hub/account.js"></script><script src="../../hub/bootstrap.js"></script><script src="../../hub/private-store.js"></script><script src="../../hub/tools.js"></script>
+<script>HubTools.ready.then(()=>{const script=document.createElement('script');script.type='module';script.src='app.js';document.body.append(script);});</script></body>
+</html>
