@@ -1221,7 +1221,7 @@ function openModal(kind,task){
       <h3>📊 回顧</h3><p>獨立的「回顧」分頁：今天的一句話、⏳ 倒數（標記重要、加了 #考試、或有多天期間的事）、🧹 一次整理逾期，以及每週完成幾件、時間花在哪、心情、12 週熱力圖、目標進展和下週截止。週日傍晚和週一早上，分頁上會出現小圓點提醒你看。</p>
       <h3>⌨️ 電腦版快捷鍵</h3><p><code>N</code> 新增 ・ <code>/</code> 搜尋 ・ <code>1</code>–<code>6</code> 切換分頁 ・ <code>T</code> 回到今天 ・ <code>?</code> 說明 ・ <code>Esc</code> 關閉</p>
       <h3>🎉 特效與徽章</h3><p>每完成一件事都有特效；90 秒內接連完成會觸發連擊。連續天數達標、今天全部做完會跳出徽章。音效可以在 ⚙ 關掉。</p>
-      <h3>💾 匯入／匯出 ・ ☁️ 同步</h3><p>右上 ⚙ 可以匯出備份、匯入 Notion 轉出的檔案或舊版矩陣週計畫的資料，新工作區會使用目前登入的 Google 帳號同步。</p>
+      <h3>💾 備份與同步</h3><p>右上 ⚙ 可以匯出備份。這個空白版不匯入原工具資料，新工作區使用目前登入的 Google 帳號同步。</p>
     </div><div class="modal-btns"><button class="primary" id="m-cancel">知道了</button></div>`;
     $overlay.classList.add('show');
   }
@@ -1403,7 +1403,7 @@ function openModal(kind,task){
       <label class="switch-row"><input type="checkbox" id="s-sound" ${soundOn?'checked':''}> 完成時播放音效</label>
       <h3>🌗 深淺色</h3>
       <div class="seg" id="s-theme">${[['system','跟隨系統'],['light','淺色'],['dark','深色']].map(([v,l])=>`<button type="button" data-v="${v}" class="${themePref===v?'on':''}">${l}</button>`).join('')}</div>
-      <h3>💾 資料匯入／匯出</h3>
+      <h3>💾 資料備份</h3>
       <p class="note${needBackup()?' due':''}" style="margin:0 0 4px">💾 ${lastBackup?`上次備份：${fmtAgo(lastBackup)}`:'還沒有備份過'}。新資料會依帳號同步，建議定期另存備份。</p>
       <div class="modal-btns" style="margin-top:4px"><button id="d-export">匯出備份</button></div>
       <p class="note">此版本由空白開始，不會讀取原工具的記錄或雲端設定。</p>
