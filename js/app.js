@@ -996,13 +996,13 @@
   function deleteAccount() {
     var cloud = S.mode === "cloud" && S.user;
     var msg = cloud
-      ? "Delete your toEfu account?\n\nThis permanently removes your threads, replies, likes, reposts, saved words, profile and sign-in. It can't be undone."
+      ? "Delete your TOEFU data?\n\nThis permanently removes your TOEFU threads, replies, likes, reposts, saved words and profile, then signs you out. Your shared Google sign-in identity and other tools' data are kept. It can't be undone."
       : "Delete all toEfu data saved on this device? This can't be undone.";
     if (!confirm(msg)) return;
     if (cloud && !confirm("Are you sure? Everything will be gone for good.")) return;
-    toast(cloud ? "Deleting your account…" : "Deleting…", 10000);
+    toast(cloud ? "Deleting your TOEFU data…" : "Deleting…", 10000);
     S.deleteAccount(function (m) { toast(m, 10000); }).then(function () {
-      toast("Your account was deleted. Bye for now 👋", 4000);
+      toast("Your TOEFU data was deleted. Shared sign-in identity kept.", 4000);
       setTimeout(function () { location.hash = ""; location.reload(); }, 1800);
     }, function (e) {
       console.error(e);
@@ -1616,7 +1616,7 @@
 
     html += '<div class="card"><div class="goal-top"><b>' + T("About toEfu", "關於") + '</b></div>' +
       '<p class="muted small"><a class="link" href="privacy.html">Privacy policy</a> · <a class="link" href="terms.html">Terms &amp; community rules</a></p>' +
-      '<button class="link danger" data-delete-account>' + (S.mode === "cloud" && S.user ? "Delete my account" : "Delete data on this device") + "</button></div>";
+      '<button class="link danger" data-delete-account>' + (S.mode === "cloud" && S.user ? "Delete my TOEFU data" : "Delete data on this device") + "</button></div>";
 
     var followKeys = Object.keys(s.following);
     html += '<div class="section-title">' + T("Following", "追蹤中") + " · " + followKeys.length + "</div>";

@@ -1,0 +1,24 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+test('deleting TOEFU data signs out but preserves the shared Auth identity and other tool documents',async()=>{
+  const deleted=[], local=new Map();let signedOut=false, authDeleted=false, onAuth;
+  const auth={currentUser:{uid:'alice',delete:async()=>{authDeleted=true;}},setPersistence:async()=>{},onAuthStateChanged:fn=>{onAuth=fn;queueMicrotask(()=>fn(null));},signOut:async()=>{signedOut=true;onAuth(null);}};
+  const authFn=()=>auth;authFn.Auth={Persistence:{LOCAL:'local'}};
+  const query={orderBy(){return this;},limit(){return this;},onSnapshot(){return ()=>{};},where(){return this;},get:async()=>({docs:[]}),doc(id){return {delete:async()=>deleted.push(this.name+'/'+id)};}};
+  const db={enablePersistence:async()=>{},collection:name=>({...query,name})};
+  const firebase={initializeApp(){},auth:authFn,firestore:()=>db};
+  const storage={getItem:k=>local.get(k)||null,setItem:(k,v)=>local.set(k,v),removeItem:k=>local.delete(k)};
+  const window={FIREBASE_CONFIG:{apiKey:'fake',projectId:'demo'},addEventListener(){}};
+  const document={addEventListener(){},createElement:()=>({}),head:{appendChild:script=>queueMicrotask(()=>script.onload())}};
+  const context={window,document,localStorage:storage,firebase,console,setTimeout,clearTimeout,Promise,Date};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../js/store.js'),'utf8'),context);
+  await window.Store.init();
+  window.Store.mode='cloud';window.Store.user={uid:'alice'};window.Store.disablePush=async()=>{};
+  await window.Store.deleteAccount();
+  assert.equal(signedOut,true);assert.equal(authDeleted,false);
+  assert.deepEqual(deleted.sort(),['limits/alice','profiles/alice','pushTokens/alice','users/alice']);
+  assert.equal(deleted.some(path=>path.startsWith('hubUsers/')),false);
+});

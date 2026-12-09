@@ -1,0 +1,8 @@
+{
+  "name": "toefu-readplus-integration",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/*.test.mjs", "build": "node v9/build.mjs ../../apps/readplus/index.html" },
+  "dependencies": { "@anthropic-ai/sdk": "^1.14.0", "jose": "^6.1.0" },
+  "engines": { "node": ">=22" }
+}

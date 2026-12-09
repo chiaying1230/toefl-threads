@@ -9,6 +9,40 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Shared tools use private documents separate from TOEFU users/{uid}.
+    match /hubUsers/{uid} {
+      function owner() { return signedIn() && request.auth.uid == uid; }
+      allow read: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['consentVersion', 'consentedAt'])
+        && request.resource.data.keys().hasAll(['consentVersion', 'consentedAt'])
+        && request.resource.data.consentVersion == 1
+        && request.resource.data.consentedAt == request.time;
+      allow delete: if owner();
+
+      match /events/{eventId} {
+        allow read, delete: if owner();
+        allow update: if false;
+        allow create: if owner()
+          && eventId.matches('^[a-f0-9-]{36}$')
+          && exists(/databases/$(database)/documents/hubUsers/$(uid))
+          && get(/databases/$(database)/documents/hubUsers/$(uid)).data.consentVersion == 1
+          && request.resource.data.keys().hasOnly(['uid', 'tool', 'kind', 'runId', 'payload', 'clientAt', 'schemaVersion', 'consentVersion', 'receivedAt'])
+          && request.resource.data.keys().hasAll(['uid', 'tool', 'kind', 'runId', 'payload', 'clientAt', 'schemaVersion', 'consentVersion', 'receivedAt'])
+          && request.resource.data.uid == uid
+          && (request.resource.data.tool == 'hub' && request.resource.data.kind == 'open'
+            || request.resource.data.tool == 'pr97' && request.resource.data.kind in ['start', 'choice', 'result', 'message', 'abandon']
+            || request.resource.data.tool == 'readplus' && request.resource.data.kind in ['start', 'trace', 'snapshot', 'result', 'abandon'])
+          && request.resource.data.runId is string
+          && request.resource.data.runId.matches('^[a-zA-Z0-9_-]{1,80}$')
+          && request.resource.data.payload is string && request.resource.data.payload.size() <= 65536
+          && request.resource.data.clientAt is int && request.resource.data.clientAt >= 0
+          && request.resource.data.clientAt <= request.time.toMillis() + 86400000
+          && request.resource.data.schemaVersion == 1 && request.resource.data.consentVersion == 1
+          && request.resource.data.receivedAt == request.time;
+      }
+    }
+
     function threadDoc(coll, postId) {
       return /databases/$(database)/documents/$(coll)/$(postId);
     }
