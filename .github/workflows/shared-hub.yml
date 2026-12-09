@@ -19,8 +19,12 @@ jobs:
           java-version: 21
       - run: npm ci --prefix integrations/readplus --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix scripts/quiz --no-audit --no-fund
+      - run: npm ci --prefix integrations/shared-api --ignore-scripts --no-audit --no-fund
       - run: node --test scripts/hub/*.test.cjs
       - run: npm test --prefix integrations/readplus
+      - run: npm test --prefix integrations/shared-api
+      - run: npm run build --prefix integrations/shared-api
+      - run: npm run validate --prefix integrations/shared-api
       - run: node integrations/readplus/v9/build.mjs apps/readplus/index.html
       - run: git diff --exit-code -- apps/readplus/index.html
       - run: node scripts/quiz/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore --project demo-toefu "node --test --test-concurrency=1 scripts/quiz/*.test.mjs"

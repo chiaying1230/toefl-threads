@@ -1,5 +1,7 @@
 # READ+ 共用帳號版
 
+第二批共用工具後端的實際發布來源，包含 READ+、小燈與 KJ，現集中於 [`../shared-api/`](../shared-api/README.md)。本目錄保留第一批 READ+ 原始碼與相容測試。
+
 前端入口 `/apps/readplus/`，與 TOEFU／PR97／hub 使用同一來源與 Firebase Web App。建置：從 repo 根目錄執行 `node integrations/readplus/v9/build.mjs apps/readplus/index.html`。
 
 後端已另外部署至 Cloudflare Workers（Sites）：`https://toefu-readplus-api.chiaying999wen.chatgpt.site/api/hub-grade`。新端點同時驗證 Firebase ID token、App Check token、固定 origin、輸入大小與每個執行個體的請求頻率。驗證只使用 Google 公開簽署金鑰，不要求新增 Firebase 管理者金鑰或 IAM 權限。不把 UID／Email 放進 AI 的輸入，也不記錄作答內容至伺服器 log。

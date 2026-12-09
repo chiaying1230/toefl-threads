@@ -16,7 +16,8 @@ service cloud.firestore {
       allow create, update: if owner()
         && request.resource.data.keys().hasOnly(['consentVersion', 'consentedAt'])
         && request.resource.data.keys().hasAll(['consentVersion', 'consentedAt'])
-        && request.resource.data.consentVersion == 1
+        && request.resource.data.consentVersion in [1, 2]
+        && (!exists(/databases/$(database)/documents/hubUsers/$(uid)) || request.resource.data.consentVersion >= resource.data.consentVersion)
         && request.resource.data.consentedAt == request.time;
       allow delete: if owner();
 
@@ -26,20 +27,42 @@ service cloud.firestore {
         allow create: if owner()
           && eventId.matches('^[a-f0-9-]{36}$')
           && exists(/databases/$(database)/documents/hubUsers/$(uid))
-          && get(/databases/$(database)/documents/hubUsers/$(uid)).data.consentVersion == 1
+          && get(/databases/$(database)/documents/hubUsers/$(uid)).data.consentVersion >= request.resource.data.consentVersion
           && request.resource.data.keys().hasOnly(['uid', 'tool', 'kind', 'runId', 'payload', 'clientAt', 'schemaVersion', 'consentVersion', 'receivedAt'])
           && request.resource.data.keys().hasAll(['uid', 'tool', 'kind', 'runId', 'payload', 'clientAt', 'schemaVersion', 'consentVersion', 'receivedAt'])
           && request.resource.data.uid == uid
           && (request.resource.data.tool == 'hub' && request.resource.data.kind == 'open'
             || request.resource.data.tool == 'pr97' && request.resource.data.kind in ['start', 'choice', 'result', 'message', 'abandon']
-            || request.resource.data.tool == 'readplus' && request.resource.data.kind in ['start', 'trace', 'snapshot', 'result', 'abandon'])
+            || request.resource.data.tool == 'readplus' && request.resource.data.kind in ['start', 'trace', 'snapshot', 'result', 'abandon']
+            || request.resource.data.consentVersion == 2 && (
+              request.resource.data.tool == 'where-they-sit' && request.resource.data.kind in ['start', 'page', 'choice', 'message', 'abandon']
+              || request.resource.data.tool == 'zhuyin' && request.resource.data.kind in ['start', 'choice', 'hint', 'result', 'snapshot', 'abandon']
+              || request.resource.data.tool == 'quickdo' && request.resource.data.kind in ['start', 'snapshot']
+              || request.resource.data.tool == 'kj' && request.resource.data.kind in ['start', 'action', 'result']
+              || request.resource.data.tool == 'caption' && request.resource.data.kind in ['start', 'snapshot', 'result']))
           && request.resource.data.runId is string
           && request.resource.data.runId.matches('^[a-zA-Z0-9_-]{1,80}$')
           && request.resource.data.payload is string && request.resource.data.payload.size() <= 65536
           && request.resource.data.clientAt is int && request.resource.data.clientAt >= 0
           && request.resource.data.clientAt <= request.time.toMillis() + 86400000
-          && request.resource.data.schemaVersion == 1 && request.resource.data.consentVersion == 1
+          && request.resource.data.schemaVersion == 1 && request.resource.data.consentVersion in [1, 2]
           && request.resource.data.receivedAt == request.time;
+      }
+
+      match /workspaces/{stateId} {
+        allow read: if owner();
+        allow create, update: if owner()
+          && get(/databases/$(database)/documents/hubUsers/$(uid)).data.consentVersion == 2
+          && request.resource.data.keys().hasOnly(['tool','key','data','revision','updatedAt'])
+          && request.resource.data.keys().hasAll(['tool','key','data','revision','updatedAt'])
+          && request.resource.data.tool == 'quickdo'
+          && request.resource.data.key.matches('^[a-zA-Z0-9_-]{1,50}$')
+          && stateId == 'quickdo_' + request.resource.data.key
+          && request.resource.data.data is string && request.resource.data.data.size() <= 400000
+          && request.resource.data.revision is int
+          && request.resource.data.revision == (exists(/databases/$(database)/documents/hubUsers/$(uid)/workspaces/$(stateId)) ? resource.data.revision + 1 : 1)
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if owner();
       }
     }
 

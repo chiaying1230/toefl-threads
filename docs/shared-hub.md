@@ -1,8 +1,21 @@
 # 共用工具入口：第一版實作與上線交接
 
-更新：2026-12-09。以正式站對應的 `6260fda047d3379b38764c80b4fa4a30fef2ab24` 為基底，獨立 worktree `codex/shared-hub`。入口已發布於 https://toefu.app/hub/ 。新的私有安全規則已發布並回讀核對，READ+ 後端已另部署到 Cloudflare Workers（Sites）；本次開啟 **collectionEnabled:true**，每個帳號仍需先同意說明。
+更新：2026-12-10。以正式站對應的 `6260fda047d3379b38764c80b4fa4a30fef2ab24` 為基底，獨立 worktree `codex/shared-hub`。入口已發布於 https://toefu.app/hub/ 。新的私有安全規則已發布並回讀核對，READ+ 後端已另部署到 Cloudflare Workers（Sites）；本次開啟 **collectionEnabled:true**，每個帳號仍需先同意說明。
 
-## 已實作
+## 第二批工具已接入
+
+新增 `/apps/where-they-sit/`、`/apps/zhuyin/`、`/apps/quickdo/`、`/apps/kj/`、`/apps/caption/`，均從原 Firebase UID 與第二版同意開始，不匯入舊紀錄。入口的工具與社群總數不變。
+
+- 故事保留原內容與小燈提示；新增翻頁／事件點選、停留、小考驗與逐次對話。AI 後端已接到受保護的新端點，不再送原匿名試算表。
+- 注音碰從試算表「程式資料」的 93 段 gzip 封存還原原 HTML／詞典；沒有讀取作答或成績分頁。記錄玩法、玩家槽位、所有送出的答案、提示、逐題結果及結局。既有匿名瀏覽器進度不讀取。
+- QuickDo 移除原個人 Supabase 設定、舊資料匯入入口及 Service Worker，從空白開始。私人工作區在 `hubUsers/{uid}/workspaces/quickdo_{key}`，逐次內容分段存於私人事件。以 revision 防止跨裝置覆蓋；可載入雲端版本，先保留完整本機備份。新帳號不讀取原工具的 localStorage。
+- KJ 保留完整小組流程，另建 D1 課堂資料與操作歷程，4 秒輪詢取代本機 SSE。以驗證後 UID 決定主持／組員角色；保留個人想法與分類的階段可見限制，透過活動代碼加入，不公開其他班級列表。已發布後端並確認兩個資料表存在，沒有讀取資料列。
+- 字幕保留本機辨識與錄音，已在目前安裝的本機編輯器加入可選文字橋接。由使用者按下送出目前聽打，或自行匯入文字／JSON，才分段存到帳號。沒有公開本機服務、傳送 Google token、上傳音檔或讀取既有聽打。其他電腦仍需安裝原本的本機服務。
+
+第二版說明新增上述蒐集與 KJ 組內分享。舊版本同意不能使用新工具；已同意第二版後，舊版待同步紀錄仍可上傳，不因升級遺失。已排除項目仍不納入。
+
+## 第一批實作
+
 
 - `/hub/`：8 個已確認納入的工具；4 個社群連結（含 YouTube）。排除 PCP、KnowChip、成長筆記、作業觀察、人工智慧／小教及年表等已排除項目。
 - 同網址的入口、TOEFU、`/apps/pr97/`、`/apps/readplus/` 共用原 Firebase project `toefl-threads`、預設 Web App、Auth LOCAL persistence。不建立新 Firebase 專案、不複製帳號、不重新配置 UID，也不以 Email 配對合併帳號。
@@ -26,24 +39,26 @@
 - 客戶端遊戲紀錄可被玩家自行偽造，不可直接用來核發證明、競賽獎勵或做正式評量。App Check 與規則提供來源驗證、帳號隔離及結構檢查，未提供權威遊戲判分或伺服器節流。
 - 未實作完整跨工具匯出／刪除管理 UI、未對舊匿名資料做身分回填，也未收集來源未曾儲存過的歷史。
 
-## 其餘工具的實際狀態
+## 工具目前狀態
 
-| 工具 | 入口目前行為 | 完成共用登入／蒐集仍需 |
+| 工具 | 整合版狀態 | 重要範圍 |
 |---|---|---|
-| 他們坐在哪裡？ | 連結原站，尚未共用登入 | 前端接入；Cloudflare Worker 驗證 Firebase token、加入 toefu.app 的 origin，部署並驗證；既有 sid 保留為匿名來源 |
-| 注音碰！2 | 連結原 Apps Script | 從指定程式資料欄解出前端；把玩家槽位與登入操作者分開設計；Apps Script 驗證 token 後由可信端寫入，不能信任前端傳入 uid |
-| READ+ v9 | 共用帳號新版，已接上獨立 AI 後端 | 前端 UID、私人場次與完整軌跡紀錄已實作。登入後的付費 AI 請求待驗收；跨帳號班級權限未開放，不因班級代碼而讀取他人資料 |
-| KJ 島嶼 | 說明需老師啟動，無失效按鈕 | 現有 Node / SSE 服務的託管、登入驗證、房間／組別權限及資料路徑；不能只搬到 GitHub Pages |
-| QuickDo | 僅列空白版，尚未開放 | 建立新的獨立儲存空間和空白初始資料；不沿用個人的 localStorage、雲端端點、key 或舊記錄 |
-| 即時字幕編輯器 | 說明需本機服務 | Python 後端驗證、同意錄音與逐字稿範圍、物件儲存與預算；音檔不可直接塞進 Firestore |
-| 社群 | IG／Threads／TikTok／YouTube 外連 | 僅作入口，不會自動把粉絲、觀眾或平台分析資料連到玩家 Google UID；未使用 Metricool |
+| TOEFU、PR97、READ+ | 第一批已上線 | 原 UID 保留；READ+ 全班資料權限仍未開放 |
+| 他們坐在哪裡？ | 共用帳號與私人紀錄 | 小燈透過新受保護端點 |
+| 注音碰！2 | 共用帳號與逐題紀錄 | 多人槽位歸目前操作帳號，不冒充各玩家本人 UID |
+| QuickDo | 新的空白私人工作區 | 舊資料、端點與 key 不讀取 |
+| KJ 島嶼 | 線上多人課堂 | 使用者需有活動代碼；保留原階段與角色限制 |
+| 即時字幕 | 共用帳號文字同步 | ASR／錄音仍是本機；不自動上傳其他聽打 |
+| 社群 | IG／Threads／TikTok／YouTube 外連 | 不串聯粉絲或觀看個資；未使用 Metricool |
 
 ## 已發布與驗收狀態
 
 1. GitHub Pages 來源：`claude/magical-davinci-o7fmqc` 的根目錄，網域 `toefu.app`。第一批入口由 PR #2 發布；原本工作目錄的影音／Studio 修改沒有被改動。
-2. 已發布入口、PR97、READ+、TOEFU 刪除行為、Service Worker 與隱私說明。另五項工具目前只列入口，需個別接入。
+2. 已發布入口、PR97、READ+、TOEFU 刪除行為、Service Worker 與隱私說明。第二批新增的五項工具與同意第二版另由後續發布接入；字幕的本機辨識條件仍保留。
 3. 私有 hub 安全規則由 GitHub Actions run `48272882667` 發布成功。發布前比對既有正式規則，僅新增 hub namespace；發布後回讀 SHA-256 `342d5bb03b6e932b84d0a163340b12156e9d83fb2787f011f3c5b5a17b53bb4a` 一致。沒有新增 IAM、登入 provider、Firebase 方案或關閉 App Check。
 4. 新 AI 服務健康檢查 200、未認證評分請求 401、固定來源 CORS 正常，金鑰只存服務端 Secret。沒有匯入原匿名研究資料，也沒有對真實玩家作答執行 AI 測試。
 5. 已開啟新資料同步；尚未同意說明的帳號不會進入遊戲蒐集。後續真人驗收：使用本人帳號確認 UID 跨頁一致、同意後新紀錄上傳、離線重試及帳號切換。規則的跨帳號拒絕與重試邏輯已由模擬器／單元測試驗證。
 
 若停止新蒐集，先將 collectionEnabled 改回 false；需要伺服器端確實停止時，將新 namespace 的 create 關閉（既有舊分頁可能仍持有 true）。保留本人讀取／刪除權限及已收紀錄。不可因前端回滾刪掉既有 Auth 使用者或資料。
+
+第二批來源與後端部署：`integrations/shared-api/README.md`。字幕本機橋接：`integrations/caption/README.md`。所有測試資料均為虛構，未以玩家資料驗收。

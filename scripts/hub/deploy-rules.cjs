@@ -21,7 +21,7 @@ if(!live||ruleset.source.files.length!==1)throw Error('Unexpected live rules lay
 const digest=source=>createHash('sha256').update(source.replace(/\s/g,'')).digest('hex');
 const current=digest(live.content),target=digest(fs.readFileSync('firestore.rules','utf8'));
 if(current===target){console.log('Matching private hub rules are already published.');return;}
-if(current!=='ced50d0e1a784c0c7b591c378419d4a04dc6f4c35ded448b07cbde2c2c0827e8')throw Error('Live rules changed since the audit; refusing to overwrite them.');
+if(current!=='342d5bb03b6e932b84d0a163340b12156e9d83fb2787f011f3c5b5a17b53bb4a')throw Error('Live rules changed since the audit; refusing to overwrite them.');
 // Direct Rules API avoids unrelated Service Usage administration privileges.
 const created=await request('projects/toefl-threads/rulesets','POST',{source:{files:[{name:'firestore.rules',content:fs.readFileSync('firestore.rules','utf8')}]}});
 const before=await request(releaseName);
