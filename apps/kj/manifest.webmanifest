@@ -1,0 +1,28 @@
+{
+  "id": "/apps/kj/",
+  "name": "KJ 島嶼",
+  "short_name": "KJ 島嶼",
+  "start_url": "/apps/kj/",
+  "scope": "/apps/kj/",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f7f9fc",
+  "theme_color": "#e6f4fb",
+  "icons": [
+    {
+      "src": "../../hub/icons/kj-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/kj-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/kj.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

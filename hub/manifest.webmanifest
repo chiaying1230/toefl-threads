@@ -1,0 +1,29 @@
+{
+  "id": "/hub/",
+  "name": "toEfu 工具箱",
+  "short_name": "toEfu 工具箱",
+  "description": "學習遊戲與日常工具，一起接續探索。",
+  "start_url": "/hub/",
+  "scope": "/hub/",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f7f9fc",
+  "theme_color": "#f7f9fc",
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

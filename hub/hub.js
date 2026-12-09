@@ -23,7 +23,13 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify(HubAccount.exportPending(),null,2)],{type:'application/json'}));
     const a = document.createElement('a'); a.href=url; a.download='toefu-pending-records.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  document.querySelectorAll('[data-tool]').forEach(link => link.addEventListener('click', () => {
-    if (HubAccount.getState().consented) void HubAccount.record('hub','open',crypto.randomUUID(),{ tool:link.dataset.tool }).catch(showError);
+  const targets=JSON.parse(document.getElementById('share-catalog').textContent);
+  document.querySelectorAll('[data-tool]').forEach(link => link.addEventListener('click', event => {
+    const state=HubAccount.getState(),target=HubEntry.resolveTool(link.dataset.tool,targets);
+    if (state.user && state.consented && target) {
+      event.preventDefault();
+      void HubAccount.record('hub','open',crypto.randomUUID(),{ tool:link.dataset.tool }).catch(showError);
+      location.assign(target.destination);
+    }
   }));
 })();

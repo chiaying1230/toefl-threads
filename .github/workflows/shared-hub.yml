@@ -20,7 +20,9 @@ jobs:
       - run: npm ci --prefix integrations/readplus --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix scripts/quiz --no-audit --no-fund
       - run: npm ci --prefix integrations/shared-api --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix scripts/hub/assets --ignore-scripts --no-audit --no-fund
       - run: node --test scripts/hub/*.test.cjs
+      - run: npm test --prefix scripts/hub/assets
       - run: npm test --prefix integrations/readplus
       - run: npm test --prefix integrations/shared-api
       - run: npm run build --prefix integrations/shared-api
