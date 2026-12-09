@@ -1,0 +1,28 @@
+{
+  "id": "/apps/caption/",
+  "name": "即時字幕編輯器",
+  "short_name": "即時字幕編輯器",
+  "start_url": "/apps/caption/",
+  "scope": "/apps/caption/",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f7f9fc",
+  "theme_color": "#f9e8f1",
+  "icons": [
+    {
+      "src": "../../hub/icons/caption-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/caption-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/caption.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

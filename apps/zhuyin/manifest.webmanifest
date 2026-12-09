@@ -1,0 +1,28 @@
+{
+  "id": "/apps/zhuyin/",
+  "name": "注音碰！2",
+  "short_name": "注音碰！2",
+  "start_url": "/apps/zhuyin/",
+  "scope": "/apps/zhuyin/",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f7f9fc",
+  "theme_color": "#ffede4",
+  "icons": [
+    {
+      "src": "../../hub/icons/zhuyin-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/zhuyin-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/zhuyin.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

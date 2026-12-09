@@ -1,0 +1,28 @@
+{
+  "id": "/apps/readplus/",
+  "name": "READ+ 閱讀闖關",
+  "short_name": "READ+ 閱讀闖關",
+  "start_url": "/apps/readplus/",
+  "scope": "/apps/readplus/",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f7f9fc",
+  "theme_color": "#e4f3eb",
+  "icons": [
+    {
+      "src": "../../hub/icons/readplus-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/readplus-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/readplus.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

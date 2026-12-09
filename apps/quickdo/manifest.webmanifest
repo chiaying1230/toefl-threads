@@ -1,0 +1,28 @@
+{
+  "id": "/apps/quickdo/",
+  "name": "QuickDo 工作記錄",
+  "short_name": "QuickDo 工作記錄",
+  "start_url": "/apps/quickdo/",
+  "scope": "/apps/quickdo/",
+  "display": "standalone",
+  "lang": "zh-Hant",
+  "background_color": "#f7f9fc",
+  "theme_color": "#f4f2d7",
+  "icons": [
+    {
+      "src": "../../hub/icons/quickdo-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/quickdo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../../hub/icons/quickdo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
