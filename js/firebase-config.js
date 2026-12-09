@@ -21,3 +21,9 @@ window.FIREBASE_VAPID_KEY = "BDopcUnlgiD1VPJ1MrdLZ3uFEbe9JkHwMkhIlw99_INl679dLrt
 window.FIREBASE_APPCHECK_KEY = "6LeCx9gtAAAAAJEKFcMypneWKN6qChyBtER4bviy";
 // Which reCAPTCHA the key belongs to: "enterprise" (reCAPTCHA Enterprise) or "v3" (classic reCAPTCHA v3).
 window.FIREBASE_APPCHECK_PROVIDER = "enterprise";
+
+// Local review must not read or write the production project, including TOEFU itself.
+if (["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) >= 0 || location.protocol === "file:") {
+  window.FIREBASE_CONFIG = null;
+  window.FIREBASE_APPCHECK_KEY = null;
+}

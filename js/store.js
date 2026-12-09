@@ -698,7 +698,7 @@
   };
 
   // ---------- Delete account ----------
-  // Removes everything this person wrote or saved, then the sign-in account itself.
+  // Removes TOEFU data only. The Firebase identity is shared with other tools.
   // progress(message) is called as it goes.
   Store.deleteAccount = function (progress) {
     if (Store.provisional) return later(function () { return Store.deleteAccount(progress); });
@@ -740,18 +740,14 @@
         }));
       })
       .then(function () {
-        progress("Deleting your sign-in…");
-        var u = auth.currentUser;
-        return u.delete().catch(function (e) {
-          if (e && e.code === "auth/requires-recent-login") {
-            var provider = new firebase.auth.GoogleAuthProvider();
-            return u.reauthenticateWithPopup(provider).then(function () { return u.delete(); });
-          }
-          throw e;
-        });
+        progress("Signing out of the shared account…");
+        return auth.signOut();
       })
       .then(function () {
         [KEY, SEEN_KEY, PUSH_KEY, LAST_UID_KEY, LAST_USER_KEY, MERGED_KEY, CLOUD_CACHE + uid].forEach(removeKey);
+        guest = freshState();
+        Store.state = guest;
+        deleting = false;
       }, function (e) { deleting = false; throw e; });
   };
 
