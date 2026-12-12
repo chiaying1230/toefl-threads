@@ -671,7 +671,7 @@
     // At most one reply every 10 seconds; the reply counter moves in the same batch.
     var b = db.batch();
     var ref = db.collection("comments").doc();
-    b.set(limitsRef(), { comment: now() }, { merge: true });
+    b.set(limitsRef(), { comment: now(), commentId: ref.id }, { merge: true });
     b.set(ref, {
       postId: post.id, coll: collOf(post), uid: Store.user.uid, name: p.name, handle: p.handle, avatar: p.avatar, text: text,
       createdAt: now()
@@ -689,7 +689,7 @@
     }
     var b = db.batch();
     b.delete(db.collection("comments").doc(comment.id));
-    b.set(limitsRef(), { uncomment: now() }, { merge: true });
+    b.set(limitsRef(), { uncomment: now(), uncommentId: comment.id }, { merge: true });
     var undo = bumpIn(b, post, "replies", -1);
     return b.commit().catch(function (e) { undo(); throw e; });
   };
