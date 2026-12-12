@@ -1,7 +1,8 @@
 import {parseFilter,summarize,toCsv} from './analytics.mjs';
 // Server-only handler. No browser Firebase admin key, no IAM or security rule changes.
-export function createManagementHandler({verify,allowedAdmins,listEvents,origin='https://toefu.app'}) {
+export function createManagementHandler({verify,allowedAdmins,listEvents,audit=()=>{},origin='https://toefu.app'}) {
   const admins=new Set(allowedAdmins);
+  const limits=new Map();
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
   const json=(status,data,cors={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...cors,'Content-Type':'application/json; charset=utf-8'}});
   return async request=>{
@@ -12,6 +13,9 @@ export function createManagementHandler({verify,allowedAdmins,listEvents,origin=
     let actor;
     try { actor=await verify(request); } catch { return json(401,{error:'unauthorized'},cors); }
     if(!actor||actor.admin!==true||!admins.has(actor.uid))return json(403,{error:'forbidden'},cors);
+    const now=Date.now(), recent=(limits.get(actor.uid)||[]).filter(t=>now-t<60000);
+    if(recent.length>=6)return json(429,{error:'rate limited'},cors);
+    limits.set(actor.uid,[...recent,now]);
     let filter, format;
     try {
       if(!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type')||''))throw Error();
@@ -23,6 +27,7 @@ export function createManagementHandler({verify,allowedAdmins,listEvents,origin=
       filter=parseFilter(data);
     }catch{return json(400,{error:'invalid filter'},cors);}
     try {
+      await audit({actor:actor.uid,action:'management_aggregate',format,from:filter.from,until:filter.until});
       const rows=await listEvents(filter,10001);
       if(!Array.isArray(rows)||rows.length>10000)return json(413,{error:'too many records; shorten date range'},cors);
       const report=summarize(rows,filter);
