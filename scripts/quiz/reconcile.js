@@ -251,8 +251,9 @@ export async function reconcile({ db, FieldValue, FieldPath, Timestamp, now = ne
     let lastLate = null;
     late.docs.forEach((d) => {
       const r = d.data(), f = fieldOf(r.vocab, r.total_ms);
+      if(!nearReceipt(r.date,d.get('createdAt')))return;
       add(all, f);
-      if (nearReceipt(r.date,d.get('createdAt')) && r.date >= oldest && r.date <= newest) add((byDay[r.date] = byDay[r.date] || {}), f);
+      if (r.date >= oldest && r.date <= newest) add((byDay[r.date] = byDay[r.date] || {}), f);
       lastLate = d.id;
     });
     const lastOf = (snap) => lastLate || (snap.exists && snap.get("last")) || null;
