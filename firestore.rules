@@ -43,6 +43,7 @@ service cloud.firestore {
           && request.resource.data.runId is string
           && request.resource.data.runId.matches('^[a-zA-Z0-9_-]{1,80}$')
           && request.resource.data.payload is string && request.resource.data.payload.size() <= 65536
+          && (request.resource.data.tool != 'hub' || request.resource.data.payload.size() <= 512)
           && request.resource.data.clientAt is int && request.resource.data.clientAt >= 0
           && request.resource.data.clientAt <= request.time.toMillis() + 86400000
           && request.resource.data.schemaVersion == 1 && request.resource.data.consentVersion in [1, 2]
@@ -453,7 +454,7 @@ service cloud.firestore {
     }
 
     match /quizStats/{docId} {
-      allow read: if true;
+      allow read: if docId != 'state';
       allow create: if quizStatId(docId)
         && request.resource.data.keys().hasOnly([quizField(getAfter(quizRunRef(request.resource.data.last)).data), 'n', 'last'])
         && request.resource.data.keys().hasAll(['n', 'last'])
