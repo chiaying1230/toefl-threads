@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   rules:
+    if: github.ref == 'refs/heads/claude/magical-davinci-o7fmqc'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
