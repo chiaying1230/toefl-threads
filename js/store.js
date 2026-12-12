@@ -360,7 +360,11 @@
   }
 
   // Resolves to true when the account state differs from what was on screen (provisional start only).
+  var authGeneration=0;
   function handleAuth(u) {
+    var generation=++authGeneration;
+    clearTimeout(saveTimer);
+    saveTimer=null;
     var provBase = Store.provisional && Store.user && u && Store.user.uid === u.uid ? provisionalBase : null;
     if (!u) {
       Store.user = null;
@@ -375,6 +379,7 @@
     writeJSON(LAST_USER_KEY, Store.user);
     var cached = readJSON(CLOUD_CACHE + u.uid);
     return getWithRetry(db.collection("users").doc(u.uid), 3).then(function (snap) {
+      if(generation!==authGeneration || Store.user?.uid!==u.uid)return false;
       var alreadyMerged = readJSON(MERGED_KEY) === u.uid;
       var cloudState = snap.exists ? snap.data() : null;
       var s;
@@ -400,12 +405,18 @@
       Store.state = s;
       Store.provisional = false;
       Store.pendingLocalPosts = alreadyMerged ? [] : guest.myPosts.slice();
+      if(!alreadyMerged){
+        var preferences=guest.prefs, goal=guest.daily.goal;
+        guest=freshState();guest.prefs=preferences;guest.daily.goal=goal;
+        writeJSON(KEY,guest);
+      }
       writeJSON(MERGED_KEY, u.uid);
       writeJSON(CLOUD_CACHE + u.uid, s);
       ensurePublicProfile(u.uid);
       if (!snap.exists || !alreadyMerged || editedHere) pushUserDoc();
       return changed;
     }).catch(function (e) {
+      if(generation!==authGeneration || Store.user?.uid!==u.uid)return false;
       // Stay signed in. Use the last copy saved on this device and try the cloud again later.
       console.error(e);
       Store.provisional = false;
@@ -710,7 +721,7 @@
     var uid = Store.user.uid;
     deleting = true;
     var mine = function (coll) { return db.collection(coll).where("uid", "==", uid).get().then(function (s) { return s.docs; }); };
-    var one = function (docs, fn) { return docs.reduce(function (p, d) { return p.then(function () { return fn(d).catch(function (e) { console.error(e); }); }); }, Promise.resolve()); };
+    var one = function (docs, fn) { return docs.reduce(function (p, d) { return p.then(function () { return fn(d); }); }, Promise.resolve()); };
     // Likes and reposts: remove each record together with its counter.
     var undoRecord = function (field) {
       return function (d) {
@@ -736,7 +747,7 @@
       .then(function () {
         progress("Removing your profile…");
         return Promise.all(["profiles", "pushTokens", "limits", "users"].map(function (c) {
-          return db.collection(c).doc(uid).delete().catch(function (e) { console.error(e); });
+          return db.collection(c).doc(uid).delete();
         }));
       })
       .then(function () {
