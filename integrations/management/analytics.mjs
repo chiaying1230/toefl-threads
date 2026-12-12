@@ -15,7 +15,7 @@ function parseDate(value) {
 }
 export function parseFilter(input) {
   const from=parseDate(input.from), until=parseDate(input.to)+DAY;
-  if(until<=from || until-from>31*DAY) throw Error('select 1–31 days');
+  if(until-from!==7*DAY || new Date(from+8*3600000).getUTCDay()!==1 || until>Date.now()) throw Error('select one completed Monday–Sunday week');
   const tool=input.tool||'all', kind=input.kind||'all';
   if(tool!=='all'&&!TOOLS.has(tool)||kind!=='all'&&!KINDS.has(kind)) throw Error('invalid filter');
   return {from,until,tool,kind};
@@ -32,17 +32,21 @@ function normalize(row) {
   return {owner:row.owner,tool,kind:row.kind,day:dateKey(row.receivedAt),receivedAt:row.receivedAt};
 }
 export function summarize(rows, filter) {
-  const groups=new Map(), daily=new Map();
+  const groups=new Map(), daily=new Map(), caps=new Map();
+  const round=n=>Math.floor(n/5)*5;
+  const week=dateKey(filter.from);
   for(const row of rows) {
     const r=normalize(row);
     if(!r||r.receivedAt<filter.from||r.receivedAt>=filter.until||
        filter.tool!=='all'&&r.tool!==filter.tool||filter.kind!=='all'&&r.kind!==filter.kind)continue;
+    const capKey=JSON.stringify([r.owner,r.day,r.tool,r.kind]);
+    const count=caps.get(capKey)||0;if(count>=20)continue;caps.set(capKey,count+1);
     if(!groups.has(r.tool))groups.set(r.tool,new Map());
     const users=groups.get(r.tool);
     if(!users.has(r.owner))users.set(r.owner,new Set());
     users.get(r.owner).add(r.day);
-    const key=[r.day,r.tool,r.kind].join('|');
-    if(!daily.has(key))daily.set(key,{day:r.day,tool:r.tool,kind:r.kind,users:new Set(),events:0});
+    const key=[week,r.tool,r.kind].join('|');
+    if(!daily.has(key))daily.set(key,{day:week,tool:r.tool,kind:r.kind,users:new Set(),events:0});
     const d=daily.get(key);d.users.add(r.owner);d.events++;
   }
   // Suppress the entire tool if fewer than five distinct accounts or if
@@ -53,18 +57,18 @@ export function summarize(rows, filter) {
     if(users.size<MIN_GROUP)continue;
     const returning=[...users.values()].filter(days=>days.size>=2).length;
     const showReturn=returning>=MIN_GROUP && users.size-returning>=MIN_GROUP;
-    popularity.push({tool,activeAccounts:users.size,returningAccounts:showReturn?returning:null,returnRate:showReturn?returning/users.size:null});
+    popularity.push({tool,activeAccounts:round(users.size),returningAccounts:showReturn?round(returning):null,returnRate:showReturn?Math.floor(returning/users.size*20)/20:null});
   }
   popularity.sort((a,b)=>b.activeAccounts-a.activeAccounts||a.tool.localeCompare(b.tool));
   const csvRows=[...daily.values()].filter(d=>d.users.size>=MIN_GROUP)
-    .map(({day,tool,kind,users,events})=>({day,tool,kind,activeAccounts:users.size,events}))
+    .map(({day,tool,kind,users,events})=>({day,tool,kind,activeAccounts:round(users.size),events:round(events)}))
     .sort((a,b)=>a.day.localeCompare(b.day)||a.tool.localeCompare(b.tool)||a.kind.localeCompare(b.kind));
-  return {popularity,csvRows,minimumGroup:MIN_GROUP,timezone:'Asia/Taipei',
+  return {popularity,csvRows,minimumGroup:MIN_GROUP,approximate:true,timezone:'Asia/Taipei',
     coverage:'Consented hub events only; direct TOEFU activity, legacy anonymous tools and D1-only events not measured'};
 }
 export function toCsv(rows) {
   // Fixed schema and validated enum/date/numeric values only; no user text.
-  const header='day,tool,kind,active_accounts,events';
+  const header='week_start,tool,kind,active_accounts,events';
   return [header,...rows.map(r=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!TOOLS.has(r.tool)||!KINDS.has(r.kind)||
       !Number.isSafeInteger(r.activeAccounts)||r.activeAccounts<MIN_GROUP||
