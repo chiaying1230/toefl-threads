@@ -103,13 +103,24 @@ service cloud.firestore {
       return request.resource.data.get(f, 0) - old.get(f, 0);
     }
 
-    function recordToggled(coll, postId, d) {
+    function recordToggled(coll, targetColl, postId, d) {
       let rec = /databases/$(database)/documents/$(coll)/$(request.auth.uid + '_' + postId);
-      return (d != 1 || (!exists(rec) && existsAfter(rec)))
-        && (d != -1 || (exists(rec) && !existsAfter(rec)));
+      return (d != 1 || (!exists(rec) && existsAfter(rec) && getAfter(rec).data.coll == targetColl))
+        && (d != -1 || (exists(rec) && !existsAfter(rec) && get(rec).data.coll == targetColl));
     }
 
-    function counterChange(old, postId) {
+    function commentChange(targetColl, postId, direction) {
+      let l = getAfter(limitsDoc()).data;
+      let cid = direction == 1 ? l.get('commentId', '') : l.get('uncommentId', '');
+      let r = /databases/$(database)/documents/comments/$(cid);
+      return safeId(cid)
+        && (direction == 1
+          ? l.get('comment', null) == request.time && !exists(r) && existsAfter(r)
+            && getAfter(r).data.uid == request.auth.uid && getAfter(r).data.coll == targetColl && getAfter(r).data.postId == postId
+          : l.get('uncomment', null) == request.time && exists(r) && !existsAfter(r)
+            && get(r).data.uid == request.auth.uid && get(r).data.coll == targetColl && get(r).data.postId == postId);
+    }
+    function counterChange(old, targetColl, postId) {
       let d = request.resource.data;
       let dl = delta(old, 'likes');
       let dr = delta(old, 'replies');
@@ -117,10 +128,10 @@ service cloud.firestore {
       return signedIn()
         && dl in [-1, 0, 1] && dr in [-1, 0, 1] && dp in [-1, 0, 1]
         && d.get('likes', 0) >= 0 && d.get('replies', 0) >= 0 && d.get('reposts', 0) >= 0
-        && recordToggled('likes', postId, dl)
-        && recordToggled('reposts', postId, dp)
-        && (dr != 1 || getAfter(limitsDoc()).data.get('comment', null) == request.time)
-        && (dr != -1 || getAfter(limitsDoc()).data.get('uncomment', null) == request.time);
+        && recordToggled('likes', targetColl, postId, dl)
+        && recordToggled('reposts', targetColl, postId, dp)
+        && (dr != 1 || commentChange(targetColl, postId, 1))
+        && (dr != -1 || commentChange(targetColl, postId, -1));
     }
 
     // Counter value of a thread before / after this write (posts/{id} or postStats/{id}).
@@ -142,18 +153,27 @@ service cloud.firestore {
 
     match /limits/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
-      allow delete: if signedIn() && request.auth.uid == uid && limitsStale();
+      allow delete: if signedIn() && request.auth.uid == uid && (!exists(/databases/$(database)/documents/limits/$(uid)) || limitsStale());
       allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['post', 'comment', 'uncomment', 'report'])
-        && request.resource.data.values().hasOnly([request.time]);
+        && request.resource.data.keys().hasOnly(['post', 'comment', 'uncomment', 'report', 'commentId', 'uncommentId'])
+        && request.resource.data.get('post', request.time) == request.time
+        && request.resource.data.get('comment', request.time) == request.time
+        && request.resource.data.get('uncomment', request.time) == request.time
+        && request.resource.data.get('report', request.time) == request.time
+        && (!('commentId' in request.resource.data) || (safeId(request.resource.data.commentId) && request.resource.data.get('comment', null) == request.time))
+        && (!('uncommentId' in request.resource.data) || (safeId(request.resource.data.uncommentId) && request.resource.data.get('uncomment', null) == request.time));
       allow update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['post', 'comment', 'uncomment', 'report'])
-        && throttled('post', 30) && throttled('comment', 10) && throttled('uncomment', 2) && throttled('report', 10);
+        && request.resource.data.keys().hasOnly(['post', 'comment', 'uncomment', 'report', 'commentId', 'uncommentId'])
+        && throttled('post', 30) && throttled('comment', 10) && throttled('uncomment', 2) && throttled('report', 10)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['commentId']) || (safeId(request.resource.data.commentId) && request.resource.data.get('comment', null) == request.time))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['uncommentId']) || (safeId(request.resource.data.uncommentId) && request.resource.data.get('uncomment', null) == request.time));
     }
 
     // Each person's likes, saved words, preferences and streak. Private.
     match /users/{uid} {
-      allow read, write: if signedIn() && request.auth.uid == uid;
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['liked','bookmarked','words','profile','prefs','following','daily','settings','stats','badges','reposted','updatedAt']);
     }
 
     // Threads written by people. Everyone can read; only the author can create or delete.
@@ -173,7 +193,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && getAfter(limitsDoc()).data.get('post', null) == request.time;
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'replies', 'reposts'])
-        && counterChange(resource.data, postId);
+        && counterChange(resource.data, 'posts', postId);
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
@@ -181,9 +201,9 @@ service cloud.firestore {
     match /postStats/{postId} {
       allow read: if true;
       allow create: if builtinId(postId) && request.resource.data.keys().hasOnly(['likes', 'replies', 'reposts'])
-        && counterChange({}, postId);
+        && counterChange({}, 'postStats', postId);
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'replies', 'reposts'])
-        && counterChange(resource.data, postId);
+        && counterChange(resource.data, 'postStats', postId);
     }
 
     // One record per person per liked thread, id "<uid>_<postId>". Private.
@@ -238,6 +258,7 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 300
         && request.resource.data.createdAt == request.time
         && getAfter(limitsDoc()).data.get('comment', null) == request.time
+        && getAfter(limitsDoc()).data.get('commentId', '') == commentId && safeId(commentId)
         && countAfter(request.resource.data.coll, request.resource.data.postId, 'replies') == countBefore(request.resource.data.coll, request.resource.data.postId, 'replies') + 1;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
