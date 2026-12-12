@@ -15,10 +15,16 @@ export function firebaseAdapter(app, expectedAppId) {
       return {uid:identity.uid,admin:identity.hubAdmin===true};
     },
     async listEvents({from,until},limit){
-      const snap=await db.collectionGroup('events').where('receivedAt','>=',Timestamp.fromMillis(from)).where('receivedAt','<',Timestamp.fromMillis(until)).limit(limit).get();
-      // Do not return a deceptively complete report if the query cap is reached.
-      if(snap.size>=limit)return Array(limit).fill(null);
-      return snap.docs.flatMap(doc=>{
+      const base=db.collectionGroup('events').where('receivedAt','>=',Timestamp.fromMillis(from)).where('receivedAt','<',Timestamp.fromMillis(until));
+      // Project only metadata for direct tool events. Only hub/open needs its
+      // small destination payload; never read free-text learning event bodies.
+      const directTools=['pr97','readplus','where-they-sit','zhuyin','quickdo','kj','caption','toefu'];
+      const [direct,opens]=await Promise.all([
+        base.where('tool','in',directTools).select('uid','tool','kind','receivedAt').limit(limit).get(),
+        base.where('tool','==','hub').where('kind','==','open').select('uid','tool','kind','receivedAt','payload').limit(limit).get()
+      ]);
+      if(direct.size+opens.size>=limit)return Array(limit).fill(null);
+      return [...direct.docs,...opens.docs].flatMap(doc=>{
         const p=doc.ref.path.split('/');
         if(p.length!==4||p[0]!=='hubUsers'||p[2]!=='events')return [];
         const d=doc.data();
