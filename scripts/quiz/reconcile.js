@@ -68,6 +68,9 @@ export async function reconcile({ db, FieldValue, FieldPath, Timestamp, now = ne
     rvCursorAt: old.rvCursorAt || null, rvCursorId: old.rvCursorId || "", rvDevDay: old.rvDevDay || {},
     rvNoteCursorAt: old.rvNoteCursorAt || null, rvNoteCursorId: old.rvNoteCursorId || "", rvNoteDevDay: old.rvNoteDevDay || {} };
   const oldest = new Date(now.getTime() - KEEP_DAYS * 86400000).toISOString().slice(0, 10);
+  const newest = new Date(now.getTime() + 86400000).toISOString().slice(0,10);
+  const nearReceipt=(date,received)=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Math.abs(Date.parse(date+'T12:00:00Z')-received.toMillis())<=36*3600000;
+  for(const map of [state.days,state.devDay,state.noteDevDay,state.rvDevDay,state.rvNoteDevDay])for(const day of Object.keys(map))if(day>newest)delete map[day];
   let processed = 0, excess = 0, notesProcessed = 0, notesExcess = 0, notesCounted = 0;
   let rvProcessed = 0, rvExcess = 0, rvNotesProcessed = 0, rvNotesCounted = 0, rvNotesExcess = 0;
 
@@ -79,6 +82,7 @@ export async function reconcile({ db, FieldValue, FieldPath, Timestamp, now = ne
     const wordInc = {};
     for (const d of snap.docs) {
       const r = d.data();
+      if(!nearReceipt(r.date,d.get('createdAt')))continue;
       const dev = hash(r.device), day = (state.devDay[r.date] = state.devDay[r.date] || {});
       if ((day[dev] || 0) >= PER_DEVICE_DAILY) { excess++; continue; }
       day[dev] = (day[dev] || 0) + 1;
@@ -179,6 +183,7 @@ export async function reconcile({ db, FieldValue, FieldPath, Timestamp, now = ne
     const perWord = {};
     for (const d of snap.docs) {
       const r = d.data();
+      if(!nearReceipt(r.date,d.get('createdAt')))continue;
       const dev = hash(r.device), day = (state.rvDevDay[r.date] = state.rvDevDay[r.date] || {});
       if ((day[dev] || 0) >= PER_DEVICE_DAILY) { rvExcess++; continue; }
       day[dev] = (day[dev] || 0) + 1;
@@ -247,7 +252,7 @@ export async function reconcile({ db, FieldValue, FieldPath, Timestamp, now = ne
     late.docs.forEach((d) => {
       const r = d.data(), f = fieldOf(r.vocab, r.total_ms);
       add(all, f);
-      if (new Date(r.date) >= new Date(oldest)) add((byDay[r.date] = byDay[r.date] || {}), f);
+      if (nearReceipt(r.date,d.get('createdAt')) && r.date >= oldest && r.date <= newest) add((byDay[r.date] = byDay[r.date] || {}), f);
       lastLate = d.id;
     });
     const lastOf = (snap) => lastLate || (snap.exists && snap.get("last")) || null;
