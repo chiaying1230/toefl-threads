@@ -206,11 +206,11 @@
     }
 
     var last = mine
-      ? '<button class="act" data-delete="' + post.id + '" aria-label="Delete">' + ICON.trash + "</button>"
-      : '<button class="act' + (bookmarked ? " bookmarked" : "") + '" data-bookmark="' + post.id + '" aria-label="Save">' + ICON.bookmark + "</button>";
+      ? '<button class="act" data-delete="' + esc(post.id) + '" aria-label="Delete">' + ICON.trash + "</button>"
+      : '<button class="act' + (bookmarked ? " bookmarked" : "") + '" data-bookmark="' + esc(post.id) + '" aria-label="Save">' + ICON.bookmark + "</button>";
 
     var repostLine = opts.repostedBy ? '<div class="repost-line">' + ICON.repost + "<span>" + esc(opts.repostedBy) + " reposted</span></div>" : "";
-    return '<article class="post' + (opts.full ? " full" : "") + (repostLine ? " has-repost" : "") + '" data-id="' + post.id + '">' + repostLine +
+    return '<article class="post' + (opts.full ? " full" : "") + (repostLine ? " has-repost" : "") + '" data-id="' + esc(post.id) + '">' + repostLine +
       '<div class="post-left">' +
         '<button class="avatar-btn" data-person="' + esc(a.key) + '" aria-label="' + esc(a.name) + '"' + (post.uid ? ' data-avatar-uid="' + esc(post.uid) + '"' : "") + ">" + avatarHtml(a) + "</button>" +
         (followable ? '<button class="follow-plus" data-follow="' + esc(a.key) + '" aria-label="Follow ' + esc(a.name) + '">' + ICON.plus + "</button>" : "") +
@@ -220,16 +220,16 @@
         '<div class="post-head"><button class="post-name" data-person="' + esc(a.key) + '"' + (post.uid ? ' data-name-uid="' + esc(post.uid) + '"' : "") + ">" + esc(a.name) + "</button>" +
           '<span class="post-handle">@' + esc(a.handle) + "</span>" +
           '<span class="post-time">· ' + (post.kind === "char" ? C.formatAge(post.ageMinutes) : C.timeAgo(post.ts)) + "</span>" +
-          (post.kind === "user" && !mine ? '<button class="more-btn" data-report-post="' + post.id + '" aria-label="More">⋯</button>' : "") + "</div>" +
+          (post.kind === "user" && !mine ? '<button class="more-btn" data-report-post="' + esc(post.id) + '" aria-label="More">⋯</button>' : "") + "</div>" +
         '<div class="post-tags">' + tags + "</div>" +
-        '<div class="post-text" data-open="' + post.id + '">' + (post.kind === "char" ? C.renderTagged(post.text, saved) : C.renderFree(post.text, saved)) + "</div>" +
+        '<div class="post-text" data-open="' + esc(post.id) + '">' + (post.kind === "char" ? C.renderTagged(post.text, saved) : C.renderFree(post.text, saved)) + "</div>" +
         extra +
         '<div class="actions">' +
-          '<button class="act' + (liked ? " liked" : "") + '" data-like="' + post.id + '" aria-label="Like">' + ICON.heart + '<span class="act-count">' + (likes ? C.formatCount(likes) : "") + "</span></button>" +
-          '<button class="act" data-open="' + post.id + '" data-reply-count="' + post.id + '" aria-label="Reply">' + ICON.reply + '<span class="act-count">' + (replies ? C.formatCount(replies) : "") + "</span></button>" +
-          '<button class="act' + (reposted ? " reposted" : "") + '" data-repost="' + post.id + '" aria-label="Repost">' + ICON.repost + '<span class="act-count">' + (reposts ? C.formatCount(reposts) : "") + "</span></button>" +
-          '<button class="act" data-read="' + post.id + '" aria-label="Read aloud">' + ICON.speaker + "</button>" +
-          '<button class="act" data-share="' + post.id + '" aria-label="Share">' + ICON.share + "</button>" +
+          '<button class="act' + (liked ? " liked" : "") + '" data-like="' + esc(post.id) + '" aria-label="Like">' + ICON.heart + '<span class="act-count">' + (likes ? C.formatCount(likes) : "") + "</span></button>" +
+          '<button class="act" data-open="' + esc(post.id) + '" data-reply-count="' + esc(post.id) + '" aria-label="Reply">' + ICON.reply + '<span class="act-count">' + (replies ? C.formatCount(replies) : "") + "</span></button>" +
+          '<button class="act' + (reposted ? " reposted" : "") + '" data-repost="' + esc(post.id) + '" aria-label="Repost">' + ICON.repost + '<span class="act-count">' + (reposts ? C.formatCount(reposts) : "") + "</span></button>" +
+          '<button class="act" data-read="' + esc(post.id) + '" aria-label="Read aloud">' + ICON.speaker + "</button>" +
+          '<button class="act" data-share="' + esc(post.id) + '" aria-label="Share">' + ICON.share + "</button>" +
           last +
         "</div>" +
         (opts.full ? "" : convoPeekHtml(post)) +
@@ -1122,7 +1122,7 @@
     if (!list.length) return "";
     var who = [];
     list.forEach(function (r) { if (who.indexOf(r.a) < 0 && CHARACTERS[r.a]) who.push(r.a); });
-    return '<button class="convo-peek" data-open="' + post.id + '">' +
+    return '<button class="convo-peek" data-open="' + esc(post.id) + '">' +
       '<span class="peek-avatars">' + who.slice(0, 3).map(function (k) { return avatarHtml(CHARACTERS[k], "xs"); }).join("") + "</span>" +
       "<span>" + esc(CHARACTERS[who[0]].name.split(" ")[0]) + (who.length > 1 ? " and " + (who.length - 1) + " other" + (who.length > 2 ? "s" : "") : "") + " replied</span></button>";
   }

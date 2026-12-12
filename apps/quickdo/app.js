@@ -140,7 +140,8 @@ document.getElementById('input').addEventListener('input',e=>{
 const liveTags = () => tags.filter(t=>!t.del);
 const tagUse = name => tasks.filter(t=>!t.deleted&&(t.tags||[]).includes(name)).length;
 const liveTagsSorted = () => [...liveTags()].sort((a,b)=>tagUse(b.name)-tagUse(a.name));
-function tagColor(name){ const t=tags.find(x=>x.name===name&&!x.del); if(t)return t.color; let h=0; for(const c of name)h=(h*31+c.charCodeAt(0))>>>0; return TAG_COLORS[h%TAG_COLORS.length]; }
+const safeColor=value=>typeof value==='string'&&/^#[0-9a-fA-F]{6}$/.test(value)?value:'#475569';
+function tagColor(name){ const t=tags.find(x=>x.name===name&&!x.del); if(t)return safeColor(t.color); let h=0; for(const c of name)h=(h*31+c.charCodeAt(0))>>>0; return TAG_COLORS[h%TAG_COLORS.length]; }
 async function ensureTag(name,color){
   name=name.trim().replace(/^#/,''); if(!name)return;
   const exist=tags.find(t=>t.name===name);
@@ -214,7 +215,7 @@ function itemHTML(t,drag){
   const g=goalById(t.goalId); const ck=t.checks||[]; const ckDone=ck.filter(c=>c.done).length;
   const link=safeUrl(t.link), run=t.done?null:timers.find(x=>x.taskId===t.id);
   return `
-  <div class="item ${t.done?'done':''} ${t.id===lastAddedId?'new':''} ${run?'timing':''}" data-id="${t.id}" style="--cat:${itemColor(t)}"${drag?' draggable="true"':''}>
+  <div class="item ${t.done?'done':''} ${t.id===lastAddedId?'new':''} ${run?'timing':''}" data-id="${esc(t.id)}" style="--cat:${itemColor(t)}"${drag?' draggable="true"':''}>
     <button class="tick" aria-label="${t.done?'標記未完成':'標記完成'}"></button>
     <div class="body" title="點一下編輯">
       <div class="title"><span>${esc(t.title)}</span></div>
@@ -231,7 +232,7 @@ function itemHTML(t,drag){
         ${t.note?`<span class="tag note" title="${esc(t.note)}">📝</span>`:''}
         ${link?`<a class="tag lnk" href="${esc(link)}" target="_blank" rel="noopener" title="開啟連結">🔗</a>`:''}
       </div>
-      ${isOverdue(t)?`<button class="snooze" data-snooze="${t.id}">${late?'順延到今天':'改排今天'} →</button>`:''}
+      ${isOverdue(t)?`<button class="snooze" data-snooze="${esc(t.id)}">${late?'順延到今天':'改排今天'} →</button>`:''}
     </div>
     <button class="del" aria-label="刪除">×</button>
   </div>`;
@@ -239,7 +240,7 @@ function itemHTML(t,drag){
 function miniHTML(t){
   const g=goalById(t.goalId);
   const bits=[t.time!=null?fmtTime(t.time):'', t.duration?'⏱'+fmtDur(t.duration):'', t.plan!=null&&t.due!=null&&t.plan!==t.due?'⏰'+fmtMD(t.due):'', isOverdue(t)&&t.due!=null?'逾期 '+fmtMD(t.due):''].filter(Boolean).join(' ・ ');
-  return `<div class="mini ${t.done?'done':''} ${isOverdue(t)?'late':''}" data-id="${t.id}" style="--cat:${itemColor(t)}"${isDesktop()?' draggable="true"':''}><button class="tick" aria-label="${t.done?'標記未完成':'標記完成'}"></button><div class="body"><div class="title"><span>${g?esc(g.emoji||'🎯')+' ':''}${esc(t.title)}</span></div>${bits?`<div class="mmeta">${bits}</div>`:''}</div></div>`;
+  return `<div class="mini ${t.done?'done':''} ${isOverdue(t)?'late':''}" data-id="${esc(t.id)}" style="--cat:${itemColor(t)}"${isDesktop()?' draggable="true"':''}><button class="tick" aria-label="${t.done?'標記未完成':'標記完成'}"></button><div class="body"><div class="title"><span>${g?esc(g.emoji||'🎯')+' ':''}${esc(t.title)}</span></div>${bits?`<div class="mmeta">${bits}</div>`:''}</div></div>`;
 }
 function groupHTML(key,title,arr,cls='',fold=true,alwaysFold=false,extra=''){
   const canFold=fold&&(alwaysFold||arr.length>5); const open=!canFold||openGroups.has(key);
@@ -356,7 +357,7 @@ function renderReviewTab(){
   const tm=moods[t0]||{};
   top+=`<div class="rv-card"><h3>📝 今天的一句話 ${tm.v?MOODS[tm.v-1]:''}</h3><input id="diary" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="${tm.v?'用一句話記下今天（可不填）':'可以先在「今天」按個心情，再來寫一句話'}" value="${esc(tm.note||'')}"></div>`;
   const cds=countdownItems();
-  if(cds.length)top+=`<div class="rv-card"><h3>⏳ 倒數</h3><div id="countdown">${cds.map(t=>{ const n=Math.round((t.due-t0)/dayMs); return `<button class="cd ${n<=2?'hot':n<=7?'warm':''}" data-cd="${t.id}" style="--c:${itemColor(t)}" title="${esc(t.title)}（${esc(fmtFull(t))}）"><i></i><b>${n===0?'今天':n===1?'明天':'D-'+n}</b><span>${esc(t.title)}</span></button>`; }).join('')}</div></div>`;
+  if(cds.length)top+=`<div class="rv-card"><h3>⏳ 倒數</h3><div id="countdown">${cds.map(t=>{ const n=Math.round((t.due-t0)/dayMs); return `<button class="cd ${n<=2?'hot':n<=7?'warm':''}" data-cd="${esc(t.id)}" style="--c:${itemColor(t)}" title="${esc(t.title)}（${esc(fmtFull(t))}）"><i></i><b>${n===0?'今天':n===1?'明天':'D-'+n}</b><span>${esc(t.title)}</span></button>`; }).join('')}</div></div>`;
   const od=alive().filter(isOverdue).length;
   if(od)top+=`<button class="triage-btn" data-triage>🧹 有 ${od} 件逾期，一次整理</button>`;
   document.getElementById('review-board').innerHTML=top+reviewWeekHTML(ws);
@@ -398,10 +399,10 @@ function reviewWeekHTML(ws){
   if(notes.length)html+=`<div class="rv-card"><h3>這週的一句話</h3><div class="rv-list">${notes.map(x=>`<div class="rl"><span>${x.m.v?MOODS[x.m.v-1]:'📝'}</span><span>${esc(x.m.note)}</span><span class="rd">週${WDM[x.i]}</span></div>`).join('')}</div></div>`;
   // 這週完成的事
   const dl=[...doneW].sort((a,b)=>b.doneAt-a.doneAt||b.updated-a.updated), open=openGroups.has('rv-done'), show=open?dl:dl.slice(0,8);
-  html+=`<div class="rv-card"><h3>這週完成的事 ・ ${dl.length}</h3>${dl.length?`<div class="rv-list">${show.map(t=>{ const g=goalById(t.goalId); return `<div class="rl" data-open="${t.id}"><span class="ck-dot" style="--c:${itemColor(t)}"></span><span>${g?esc(g.emoji||'🎯')+' ':''}${esc(t.title)}</span><span class="rd">${fmtMD(t.doneAt)}</span></div>`; }).join('')}</div>${dl.length>8?`<button class="rv-more" data-fold="rv-done">${open?'收起':`看全部 ${dl.length} 件`}</button>`:''}`:'<p class="rv-empty">這週還沒有完成的事。</p>'}</div>`;
+  html+=`<div class="rv-card"><h3>這週完成的事 ・ ${dl.length}</h3>${dl.length?`<div class="rv-list">${show.map(t=>{ const g=goalById(t.goalId); return `<div class="rl" data-open="${esc(t.id)}"><span class="ck-dot" style="--c:${itemColor(t)}"></span><span>${g?esc(g.emoji||'🎯')+' ':''}${esc(t.title)}</span><span class="rd">${fmtMD(t.doneAt)}</span></div>`; }).join('')}</div>${dl.length>8?`<button class="rv-more" data-fold="rv-done">${open?'收起':`看全部 ${dl.length} 件`}</button>`:''}`:'<p class="rv-empty">這週還沒有完成的事。</p>'}</div>`;
   // 下週要注意
   const nx=alive().filter(t=>!t.done&&t.due!=null&&t.due>we&&t.due<=we+7*dayMs).sort(sortDue);
-  html+=`<div class="rv-card"><h3>下週要注意 ・ ${nx.length}</h3>${nx.length?`<div class="rv-list">${nx.slice(0,8).map(t=>`<div class="rl" data-open="${t.id}"><span class="ck-dot" style="--c:${itemColor(t)}"></span><span>${esc(t.title)}${(t.tags||[]).includes('考試')?' <span class="tag pri">考試</span>':''}</span><span class="rd">${fmtDue(t.due)}</span></div>`).join('')}</div>${nx.length>8?`<p class="rv-empty" style="margin-top:6px">還有 ${nx.length-8} 件，到「清單」看全部。</p>`:''}`:'<p class="rv-empty">下週沒有截止的事，可以超前進度 ✨</p>'}</div>`;
+  html+=`<div class="rv-card"><h3>下週要注意 ・ ${nx.length}</h3>${nx.length?`<div class="rv-list">${nx.slice(0,8).map(t=>`<div class="rl" data-open="${esc(t.id)}"><span class="ck-dot" style="--c:${itemColor(t)}"></span><span>${esc(t.title)}${(t.tags||[]).includes('考試')?' <span class="tag pri">考試</span>':''}</span><span class="rd">${fmtDue(t.due)}</span></div>`).join('')}</div>${nx.length>8?`<p class="rv-empty" style="margin-top:6px">還有 ${nx.length-8} 件，到「清單」看全部。</p>`:''}`:'<p class="rv-empty">下週沒有截止的事，可以超前進度 ✨</p>'}</div>`;
   return html+'</div>';
 }
 const $rb=document.getElementById('review-board');
@@ -462,7 +463,7 @@ function renderGoals(){
   let html=`<div id="memo-card"><button class="memo-head" id="memo-toggle">📌 計畫中心筆記<span>${memoOpen?'收起 ▴':(memo.text?'展開 ▾':'寫點總覽 ▾')}</span></button>${memoOpen?`<textarea id="memo-text" placeholder="風險、里程碑、Roadmap、每週回顧…">${esc(memo.text)}</textarea>`:''}</div>`;
   html+=gs.map(g=>{
     const st=goalStats(g); const pct=st.total?Math.round(st.done/st.total*100):0;
-    return `<div class="goal-card" data-gid="${g.id}"><div class="g-top"><span class="g-emoji">${esc(g.emoji||'🎯')}</span><div class="g-title">${esc(g.title)}</div><span class="g-pct">${pct}%</span></div>${g.next?`<div class="g-next">👉 ${esc(g.next)}</div>`:''}<div class="bar"><div class="fill" style="width:${pct}%"></div></div><div class="g-meta">${st.done}/${st.total} 完成${goalMins(g)?` ・ 🕒 ${fmtHM(goalMins(g))}`:''}${st.next?` ・ 下個節點：${fmtDue(st.next.due)}「${esc(st.next.title)}」`:''}</div></div>`;
+    return `<div class="goal-card" data-gid="${esc(g.id)}"><div class="g-top"><span class="g-emoji">${esc(g.emoji||'🎯')}</span><div class="g-title">${esc(g.title)}</div><span class="g-pct">${pct}%</span></div>${g.next?`<div class="g-next">👉 ${esc(g.next)}</div>`:''}<div class="bar"><div class="fill" style="width:${pct}%"></div></div><div class="g-meta">${st.done}/${st.total} 完成${goalMins(g)?` ・ 🕒 ${fmtHM(goalMins(g))}`:''}${st.next?` ・ 下個節點：${fmtDue(st.next.due)}「${esc(st.next.title)}」`:''}</div></div>`;
   }).join('')||emptyHTML('還沒有長期目標，新增一個吧');
   html+=`<button class="add-goal" id="add-goal">＋ 新增目標</button>`;
   document.getElementById('goal-list').innerHTML=html;
@@ -545,7 +546,7 @@ const $capture=document.getElementById('capture');
 
 function composerCount(){ return composer.tags.size+(composer.due!=null?1:0)+(composer.time!=null?1:0)+(composer.pri?1:0)+(composer.repeat?1:0)+(composer.dur?1:0)+(composer.goal?1:0); }
 function renderQuick(){
-  $tagRow.innerHTML=liveTagsSorted().map(t=>{const on=composer.tags.has(t.name);return `<button type="button" class="q" data-tag="${esc(t.name)}" style="${on?`background:${t.color};color:#fff`:''}">#${esc(t.name)}</button>`;}).join('')+`<button type="button" class="q" id="q-newtag">標籤 ⚙</button>`;
+  $tagRow.innerHTML=liveTagsSorted().map(t=>{const on=composer.tags.has(t.name);return `<button type="button" class="q" data-tag="${esc(t.name)}" style="${on?`background:${safeColor(t.color)};color:#fff`:''}">#${esc(t.name)}</button>`;}).join('')+`<button type="button" class="q" id="q-newtag">標籤 ⚙</button>`;
   const dueOn=composer.due!=null;
   const pickLabel=dueOn&&composer.due>todayTs()+dayMs?' '+fmtDue(composer.due):'';
   const cg=goalById(composer.goal);
@@ -784,14 +785,14 @@ function renderLog(){
   const byTag={}; for(const l of list){ const k=l.tag||''; byTag[k]=(byTag[k]||0)+(l.end-l.start); }
   const overlaps=l=>list.some(o=>o!==l&&o.start<l.end&&l.start<o.end);
   card.innerHTML=`<div class="log-head">🕒 時間紀錄<span>${real?`${isToday?'今天':'這天'}記了 ${fmtHM(real)}${multi?`（同時做 ${fmtHM(multi)}）`:''}`:'還沒有紀錄'}</span></div>
-    ${timers.map(t=>`<div class="timer" data-tid="${t.id}"><span class="dotlive"></span><span class="tt">${esc(t.text||'計時中')}${t.tag?` <span class="ltag">#${esc(t.tag)}</span>`:''}</span><span class="tclock" data-start="${t.startMs}">${clockText(t)}</span><button type="button" class="log-btn go t-stop">■ 結束</button></div>`).join('')}
+    ${timers.map(t=>`<div class="timer" data-tid="${esc(t.id)}"><span class="dotlive"></span><span class="tt">${esc(t.text||'計時中')}${t.tag?` <span class="ltag">#${esc(t.tag)}</span>`:''}</span><span class="tclock" data-start="${t.startMs}">${clockText(t)}</span><button type="button" class="log-btn go t-stop">■ 結束</button></div>`).join('')}
     ${timers.length>=2?`<div class="timer-all"><span>⇄ ${timers.length} 件事同時計時中</span><button type="button" class="log-btn t-stopall">全部結束</button></div>`:''}
     <form class="log-form" id="log-form" autocomplete="off"><input id="log-in" placeholder="${timers.length?'同時還在做什麼？':'14:00-15:30 讀書 #課業'}" enterkeyhint="done" autocomplete="off"><button type="submit" class="log-btn">＋ 記</button><button type="button" class="log-btn go" id="log-start">▶ 計時</button></form>
     <div class="log-hint">${lastEnd!=null&&isToday&&lastEnd<nm&&!timers.length?`<button type="button" class="log-fill" data-fill="${lastEnd}">↪ 接著記 ${fmtTime(lastEnd)}–${fmtTime(nm)}</button>`:'打「幾點-幾點 做什麼」按 ＋ 記；只打「做什麼」按 ▶ 計時。可以同時計好幾件事，時段重疊也沒關係。'}</div>
     ${bars.length?`<div class="tl" style="height:${8+lanes*18}px">${bars.map(b=>`<div class="tl-b${b.live?' live':''}" style="left:${pct(b.start).toFixed(2)}%;width:${(pct(b.end)-pct(b.start)).toFixed(2)}%;top:${4+lane.get(b)*18}px;background:${logColor(b)}" title="${fmtTime(b.start)}–${b.live?'現在':fmtTime(b.end)} ${esc(b.text)}"></div>`).join('')}${isToday&&nm>r0?`<div class="tl-now" style="left:${pct(nm).toFixed(2)}%"></div>`:''}</div>
     <div class="tl-ticks">${ticks.map((h,i)=>`<span style="left:${pct(h*60).toFixed(2)}%;transform:translateX(${i===0?'0':h===24?'-100%':'-50%'})">${h}</span>`).join('')}</div>`:''}
     ${list.length?`<div class="log-sum">${Object.entries(byTag).sort((a,b)=>b[1]-a[1]).map(([k,x])=>`<span class="tag ${k?'user':'dur'}"${k?` style="background:${tagColor(k)}"`:''}>${k?'#'+esc(k):'未分類'} ${fmtHM(x)}</span>`).join('')}</div>
-    ${list.map(l=>`<div class="log-row" data-lid="${l.id}"><span class="lc" style="background:${logColor(l)}"></span><span class="lt">${fmtTime(l.start)}–${fmtTime(Math.min(l.end,1439))}</span><span class="lx">${esc(l.text||'（未命名）')}${l.tag?` <span class="ltag">#${esc(l.tag)}</span>`:''}${overlaps(l)?' <span class="lmulti">⇄ 同時</span>':''}</span><span class="ld">${fmtHM(l.end-l.start)}</span></div>`).join('')}`:''}`;
+    ${list.map(l=>`<div class="log-row" data-lid="${esc(l.id)}"><span class="lc" style="background:${logColor(l)}"></span><span class="lt">${fmtTime(l.start)}–${fmtTime(Math.min(l.end,1439))}</span><span class="lx">${esc(l.text||'（未命名）')}${l.tag?` <span class="ltag">#${esc(l.tag)}</span>`:''}${overlaps(l)?' <span class="lmulti">⇄ 同時</span>':''}</span><span class="ld">${fmtHM(l.end-l.start)}</span></div>`).join('')}`:''}`;
 }
 document.getElementById('log-prev').addEventListener('click',()=>{ logDay-=dayMs; revealNext=true; render(); });
 document.getElementById('log-next').addEventListener('click',()=>{ logDay+=dayMs; revealNext=true; render(); });
@@ -1032,7 +1033,16 @@ async function fullSync(){
   }catch(e){console.error(e);setSyncDot('err');}
   render(); renderQuick();
 }
+function scrubState(){
+  const safeId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(v);
+  const list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'&&safeId(x.id)):[];
+  tasks=list(tasks);goals=list(goals);logs=list(logs);timers=list(timers);
+  tags=Array.isArray(tags)?tags.filter(t=>t&&typeof t.name==='string').map(t=>({...t,color:safeColor(t.color)})):[];
+  for(const t of tasks)t.checks=list(t.checks);
+  for(const g of goals)g.steps=list(g.steps);
+}
 function migrate(){
+  scrubState();
   const LEGACY={todo:['待辦','#4F46E5'],hw:['作業','#D97706'],work:['工作','#0D9488'],event:['日程','#DB2777']};
   let changed=false;
   const fill=(t,k,v)=>{ if(t[k]===undefined){t[k]=v;changed=true;} };
@@ -1227,7 +1237,7 @@ function openModal(kind,task){
   }
   else if(kind==='tag'){
     let picked=TAG_COLORS[liveTags().length%TAG_COLORS.length];
-    const manageHTML=()=>liveTags().map(t=>`<button type="button" class="tg" data-name="${esc(t.name)}" style="background:${t.color}">#${esc(t.name)} <span class="x">×</span></button>`).join('')||'<span style="font-size:13px;color:var(--ink-soft)">還沒有標籤</span>';
+    const manageHTML=()=>liveTags().map(t=>`<button type="button" class="tg" data-name="${esc(t.name)}" style="background:${safeColor(t.color)}">#${esc(t.name)} <span class="x">×</span></button>`).join('')||'<span style="font-size:13px;color:var(--ink-soft)">還沒有標籤</span>';
     $modal.innerHTML=`<h2>標籤管理</h2><h3>新增標籤</h3><input type="text" id="tag-name" maxlength="12" placeholder="名稱，例如：微積分、社團、打工"><label>顏色</label><div class="swatches">${TAG_COLORS.map(c=>`<button type="button" class="swatch ${c===picked?'on':''}" data-c="${c}" style="background:${c}" aria-label="顏色"></button>`).join('')}</div><h3>現有標籤(點 × 兩次刪除，會同時從所有事項移除)</h3><div class="tag-manage" id="tag-manage">${manageHTML()}</div><div class="modal-btns"><button id="m-cancel">關閉</button><button class="primary" id="m-ok">新增</button></div>`;
     $overlay.classList.add('show');
     const inp=document.getElementById('tag-name'); setTimeout(()=>inp.focus(),60);
@@ -1245,7 +1255,7 @@ function openModal(kind,task){
       <label for="e-title">內容</label><input type="text" id="e-title" value="${esc(t.title)}">
       <div class="row" style="margin-top:8px"><button type="button" class="mini-btn" id="e-timer">${timers.some(x=>x.taskId===t.id)?'⏺ 計時中，去看看':'▶ 用這件事開始計時'}</button>${taskMins(t.id)?`<span style="font-size:12.5px;color:var(--ink-soft)">🕒 已投入 ${fmtHM(taskMins(t.id))}</span>`:''}</div>
       <label for="e-goal">歸屬目標</label><select id="e-goal"><option value="">（無）</option>${liveGoals().map(g=>`<option value="${esc(g.id)}" ${g.id===t.goalId?'selected':''}>${esc(g.emoji||'🎯')} ${esc(shortTitle(g))}</option>`).join('')}</select>
-      <label>標籤</label><div class="tag-pick">${liveTagsSorted().map(g=>`<button type="button" class="q" data-tag="${esc(g.name)}" style="${sel.has(g.name)?`background:${g.color};color:#fff;box-shadow:none`:'box-shadow:none;border:1.5px solid var(--line)'}">#${esc(g.name)}</button>`).join('')||'<span style="font-size:13px;color:var(--ink-soft)">還沒有標籤</span>'}</div>
+      <label>標籤</label><div class="tag-pick">${liveTagsSorted().map(g=>`<button type="button" class="q" data-tag="${esc(g.name)}" style="${sel.has(g.name)?`background:${safeColor(g.color)};color:#fff;box-shadow:none`:'box-shadow:none;border:1.5px solid var(--line)'}">#${esc(g.name)}</button>`).join('')||'<span style="font-size:13px;color:var(--ink-soft)">還沒有標籤</span>'}</div>
       <div class="two"><div><label for="e-date">截止日</label><input type="date" id="e-date" value="${toInput(t.due)}"></div><div><label for="e-time">時間</label><input type="time" id="e-time" value="${t.time!=null?fmtTime(t.time):''}"></div></div>
       ${t.dueEnd!=null?`<label for="e-dend">結束日（期間）</label><input type="date" id="e-dend" value="${toInput(t.dueEnd)}">`:''}
       <label for="e-plan">哪天做（計畫日，不填就跟截止日同一天）</label>
@@ -1311,7 +1321,7 @@ function openModal(kind,task){
         document.getElementById('m-cancel').onclick=closeModal; chime(99); confetti(innerWidth/2,innerHeight/3,'gold'); return;
       }
       $modal.innerHTML=`<h2>🧹 整理逾期的事</h2><p class="note" style="margin:0 0 4px">還剩 <b>${list.length}</b> 件。做完了就打勾，還要做就排到某一天。</p>
-        <div id="tri-list">${list.map(t=>`<div class="tri-row" data-id="${t.id}"><div class="tri-t">${esc(t.title)}</div><div class="tri-m">${[t.due!=null?`原本 ${fmtFull(t)}`:'',t.plan!=null&&t.plan!==t.due?`排在 ${fmtDue(t.plan)}`:'',(t.tags||[]).map(n=>'#'+esc(n)).join(' ')].filter(Boolean).join(' ・ ')}</div><div class="tri-acts"><button class="ok" data-a="done">✓ 完成了</button><button data-a="0">今天</button><button data-a="1">明天</button><button data-a="mon">下週一</button><button data-a="none">先不排</button><button class="rm" data-a="del">刪除</button></div></div>`).join('')}</div>
+        <div id="tri-list">${list.map(t=>`<div class="tri-row" data-id="${esc(t.id)}"><div class="tri-t">${esc(t.title)}</div><div class="tri-m">${[t.due!=null?`原本 ${fmtFull(t)}`:'',t.plan!=null&&t.plan!==t.due?`排在 ${fmtDue(t.plan)}`:'',(t.tags||[]).map(n=>'#'+esc(n)).join(' ')].filter(Boolean).join(' ・ ')}</div><div class="tri-acts"><button class="ok" data-a="done">✓ 完成了</button><button data-a="0">今天</button><button data-a="1">明天</button><button data-a="mon">下週一</button><button data-a="none">先不排</button><button class="rm" data-a="del">刪除</button></div></div>`).join('')}</div>
         <div class="modal-btns"><button class="primary" id="m-cancel">先這樣</button></div>`;
       document.getElementById('m-cancel').onclick=closeModal;
       document.getElementById('tri-list').onclick=async e=>{
@@ -1369,7 +1379,7 @@ function openModal(kind,task){
       <div id="g-steps">${checksHTML(steps)}</div>
       <div class="row"><input type="text" id="g-step-in" placeholder="新增步驟…"><button type="button" class="mini-btn" id="g-step-add">＋</button></div>
       <h3>📋 相關待辦 ・ 未完成 ${pend.length}${doneN?`，已完成 ${doneN}`:''}</h3>
-      <div id="g-tasks">${pend.map(t=>`<div class="g-task" data-id="${t.id}"><button type="button" class="ck" aria-label="完成"></button><span class="g-task-t">${esc(t.title)}</span><span class="g-task-d ${isOverdue(t)?'late':''}">${when(t)!=null?fmtDue(when(t)):'未排程'}</span></div>`).join('')||'<div class="note">還沒有相關待辦</div>'}</div>
+      <div id="g-tasks">${pend.map(t=>`<div class="g-task" data-id="${esc(t.id)}"><button type="button" class="ck" aria-label="完成"></button><span class="g-task-t">${esc(t.title)}</span><span class="g-task-d ${isOverdue(t)?'late':''}">${when(t)!=null?fmtDue(when(t)):'未排程'}</span></div>`).join('')||'<div class="note">還沒有相關待辦</div>'}</div>
       <div class="row"><input type="text" id="g-task-in" placeholder="新增待辦（例：週五 交初稿 2h）"><button type="button" class="mini-btn" id="g-task-add">＋</button></div>
       <h3>📝 筆記</h3><textarea id="g-note" rows="9" placeholder="為什麼做、完成的樣子、待確認…">${esc(g.note||'')}</textarea>
       <label for="g-link">連結（Notion、雲端資料夾…）</label>
