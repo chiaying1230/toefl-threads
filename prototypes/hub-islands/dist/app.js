@@ -16,14 +16,14 @@ const T=catalog.slice(1).map((t,i)=>{const [title,desc,who,about,record,label,st
 const byID=i=>T[Number(i)], categories={all:'全部',learn:'學習遊戲',class:'課堂合作',work:'效率工具'}
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('te-demo-v2-'+k))??f}catch{return f}}
 const write=(k,v)=>{try{localStorage.setItem('te-demo-v2-'+k,JSON.stringify(v))}catch{}}
-const seed=n=>({fav:n?[3]:[4,0],recent:n?[3,1]:[4,0,2,5],pin:null,progress:T.map(t=>n?0:t.start),saved:[],consent:false})
+const seed=n=>({fav:n?[3]:[4,0],recent:n?[3,1]:[4,0,2,5],pin:null,progress:T.map(t=>n?0:t.start),saved:[],checks:[[],[],[]],consent:false})
 let user=0, person=seed(user), page='',cat='all',term='',hero=4, toastTimer, currentTool=null
 const names=['晴晴','阿澄']
 const avatar=i=>'<span aria-hidden="true" class="avatar a'+i+'" style="--x:'+(i%4*100/3)+'%;--y:'+(i<4?0:100)+'%;--t:'+T[i].tint+'"></span>'
 const brand=()=>'<button data-act="go:hub" class="brand" aria-label="toEfu 工具箱">'+avatar(0)+'toEfu</button>'
 const btn=(a,txt,key='',cl='')=>'<button class="'+cl+'" data-act="'+a+'">'+icon(key)+txt+'</button>'
 const ib=(a,label,key,cl='',extra='')=>'<button data-act="'+a+'" aria-label="'+label+'" title="'+label+'" class="ib '+cl+'" '+extra+'>'+icon(key)+'</button>'
-const links=[['hub','工具箱','layout-grid'],['recent','最近使用','clock'],['favorites','我的收藏','bookmark'],['shorts','精選短片','clapperboard'],['privacy','隱私設定','shield-check'],['profile','我的帳號','user-round']]
+const links=[['hub','工具箱','layout-grid'],['journey','學習足跡','chart-no-axes-column'],['recent','最近使用','clock'],['favorites','我的收藏','bookmark'],['shorts','精選短片','clapperboard'],['privacy','隱私設定','shield-check'],['profile','我的帳號','user-round']]
 function tell(txt){clearTimeout(toastTimer);$('#notice').textContent=txt;toastTimer=setTimeout(()=>$('#notice').textContent='',3200)}
 function modal(title,body,cl=''){
  if(!$('#cinema').open){$('#float video')?.pause();$('#float').hidden=true}const p=$('#pop');p.className=cl;p.innerHTML='<header class="line"><h2 id="popTitle">'+title+'</h2>'+ib('close','關閉','x')+'</header>'+body
@@ -31,7 +31,7 @@ function modal(title,body,cl=''){
 }
 function nav(){
  const tabs=(ids)=>links.filter(a=>ids.includes(a[0])).map(([k,l,x])=>'<button data-act="go:'+k+'" '+(page===k?'aria-current="page"':'')+'>'+icon(x)+'<span>'+l+'</span></button>').join('')
- $('#shell').innerHTML='<aside id="rail">'+brand()+'<nav aria-label="主選單">'+tabs(['hub','recent','favorites','shorts'])+'<hr>'+tabs(['privacy'])+'</nav><div class="railfoot">'+btn('account',avatar(0)+'<span>示範帳號<small>'+names[user]+' · 虛構資料</small></span>'+icon('chevron-down'),'','account')+'</div></aside><header class="top">'+brand()+btn('account','示範帳號 '+icon('chevron-down'))+'</header><nav id="bottom" aria-label="手機選單">'+tabs(['hub','recent','favorites','shorts','profile'])+'</nav>'
+ $('#shell').innerHTML='<aside id="rail">'+brand()+'<nav aria-label="主選單">'+tabs(['hub','journey','recent','favorites','shorts'])+'<hr>'+tabs(['privacy'])+'</nav><div class="railfoot">'+btn('account',avatar(0)+'<span>示範帳號<small>'+names[user]+' · 虛構資料</small></span>'+icon('chevron-down'),'','account')+'</div></aside><header class="top">'+brand()+btn('account','示範帳號 '+icon('chevron-down'))+'</header><nav id="bottom" aria-label="手機選單">'+tabs(['hub','journey','favorites','shorts','profile'])+'</nav>'
 }
 function routed(){let p=location.pathname.split('/').filter(Boolean)[0]||'hub';return p==='admin'&&location.pathname.includes('research')?'research':p}
 function go(p,keep=false){
@@ -39,10 +39,10 @@ function go(p,keep=false){
  stopFilm()
  if(!keep){history.pushState({},'',p==='research'?'/admin/research/':'/'+p+'/');term='';cat='all'}
  page=p;nav();const main=$('#main')
- let h=({hub:'我的工具箱',profile:'個人學習空間',recent:'最近使用',favorites:'我的收藏',shorts:'精選短片',privacy:'隱私中心',admin:'管理工作台',research:'研究資料中心'})[p]
+ let h=({journey:'學習足跡',hub:'我的工具箱',profile:'個人學習空間',recent:'最近使用',favorites:'我的收藏',shorts:'精選短片',privacy:'隱私中心',admin:'管理工作台',research:'研究資料中心'})[p]
  if(!h){go('hub');return}
- document.title=h+' · toEfu 示範版'
- main.innerHTML='<header class="pagehead"><h1>'+h+'</h1>'+(p==='hub'?'<label class="search">'+icon('search')+'<input aria-label="搜尋工具" type="search" placeholder="搜尋工具" value="'+safe(term)+'"></label>':'<small class="demo">互動示範 · 虛構資料</small>')+'</header><div id="view"></div><footer>toEfu　·　互動原型，所有帳號與進度均為虛構。'+btn('go:privacy','隱私設定')+btn('share:hub','分享工具箱','share-2')+'</footer>'
+ document.title=h+' · toEfu 原片試用版'
+ main.innerHTML='<header class="pagehead"><h1>'+h+'</h1>'+(p==='hub'?'<label class="search">'+icon('search')+'<input aria-label="搜尋工具" type="search" placeholder="搜尋工具" value="'+safe(term)+'"></label>':p==='journey'?'<button data-chart="analytics" class="text">'+icon('chart-no-axes-column')+'短片分析示範</button>':'<small class="demo">帳號與統計均為虛構</small>')+'</header><div id="view"></div><footer>toEfu　·　互動原型，所有帳號與進度均為虛構。'+btn('go:privacy','隱私設定')+btn('share:hub','分享工具箱','share-2')+'</footer>'
  const v=$('#view')
  if(p==='hub'){
  v.innerHTML='<section id="hero" aria-label="接續使用"></section><section id="tools" aria-label="工具清單"><div class="toolshead"><h2>全部工具</h2><div class="tabs" role="group" aria-label="工具分類">'+Object.entries(categories).map(([k,t])=>btn('cat:'+k,t)).join('')+'</div>'+btn('random','隨機探索','dice-5','random')+'</div><div id="result" role="status"></div><div id="grid"></div></section>'+filmsSection()
@@ -50,8 +50,8 @@ function go(p,keep=false){
  }else if(p==='shorts')v.innerHTML=filmsSection(true)
  else if(p==='privacy')privacy()
  else if(p==='admin'||p==='research')reports(p)
- else personal(p)
- window.scrollTo(0,0);if(!keep)main.focus({preventScroll:true});floatRoute()
+ else if(p==='journey')journey();else personal(p)
+ window.previewDB?.render();window.scrollTo(0,0);if(!keep)main.focus({preventScroll:true});floatRoute()
 }
 window.addEventListener('popstate',()=>go(routed(),true))
 function progress(i){const t=T[i],n=person.progress[i];return i===5?['尚未加入活動','個人發想','想法分群','命名小島','分享成果'][n]:t.total?t.label+' '+n+' / '+t.total+' '+t.unit:t.label}
@@ -97,7 +97,7 @@ function trial(i){
  currentTool=i;person.recent=[i,...person.recent.filter(a=>a!==i)];hero=person.pin??i
  const t=T[i],q=tasks[i]
  const demo=q?'<h3>'+q[0]+'</h3><div class="actions">'+btn('answer:0',q[1],'','outline')+btn('answer:1',q[2],'','outline')+'</div>':i===5?'<p>活動代碼 DEMO · 模擬組員視角</p>'+btn('advance','模擬下一階段','','outline'):i===6?'<p>僅示範待辦數量，不會載入私人筆記。</p>'+btn('advance','完成一項示範待辦','check','outline'):'<p>本機服務未連接。示範文字可在此校正，關閉後即捨棄。</p><label>練習字幕<textarea>今天我們要一起認識融合教玉。</textarea></label>'
- modal(t.title,'<div class="line">'+btn('home','回工具箱','layout-grid')+btn('account',names[user]+' · 示範','user-round')+'</div><div class="panel"><div class="identity">'+avatar(i)+'<div><b id="stat">'+progress(i)+'</b><small>本頁模擬 · 未同步</small></div></div>'+demo+'<p id="answer" role="status"></p></div><div class="actions">'+btn('go:privacy','隱私與紀錄','shield-check')+btn('share:'+t.id,'分享入口','share-2')+'</div><small>此為接入模板，僅提供單步操作。完整作品請由正式入口使用。</small>')
+ modal(t.title,'<div class="line">'+btn('home','回工具箱','layout-grid')+btn('account',names[user]+' · 示範','user-round')+'</div><div class="panel"><div class="identity">'+avatar(i)+'<div><b id="stat">'+progress(i)+'</b><small>此處為模擬進度，答題同步狀態另列</small></div></div>'+demo+'<p id="answer" role="status"></p><small id="db-note" role="status"></small></div><div class="actions">'+btn('go:privacy','隱私與紀錄','shield-check')+btn('share:'+t.id,'分享入口','share-2')+'</div><small>此為接入模板，僅提供單步操作。完整作品請由正式入口使用。</small>')
  if(page==='hub')drawHero()
 }
 function advance(){
@@ -108,13 +108,13 @@ function advance(){
 }
 function personal(p){
  const a=p==='profile',b=p==='favorites'
- $('#view').innerHTML=(a?'<div class="panel line"><div><h2>'+names[user]+'</h2>Google 示範帳號 · learner'+(user+1)+'@example.invalid<small>未連接 Google，示範學習紀錄只保留在本頁。</small></div>'+btn('account','切換帳號','user-round','outline')+'</div><div class="actions">'+btn('go:privacy','隱私設定','shield-check')+btn('go:admin','查看管理示範','chart-no-axes-column')+'</div><h2>最近使用</h2>':'')+(b?'':rows(person.recent))+(a?'<h2>學習歷程</h2><p>僅列出學習作品的進度。</p>'+rows(person.recent.filter(i=>i<5),true)+'<h2>我的收藏</h2>':'')+(a||b?(person.fav.length?rows(person.fav):'<p>還沒有收藏。點工具旁的書籤就能加入。</p>')+filmsSection(true,true):'')+btn('home','回工具箱','layout-grid','outline')
+ $('#view').innerHTML=(a?'<div class="panel line"><div><h2>'+names[user]+'</h2>Google 示範帳號 · learner'+(user+1)+'@example.invalid<small>未連接 Google，資料庫試答與示範進度分開顯示。</small></div>'+btn('account','切換帳號','user-round','outline')+'</div><div class="actions">'+btn('go:privacy','隱私設定','shield-check')+btn('go:journey','學習足跡','chart-no-axes-column','primary')+btn('go:admin','查看管理示範','chart-no-axes-column')+'</div><h2>最近使用</h2>':'')+(b?'':rows(person.recent))+(a?'<h2>學習歷程</h2><p>僅列出學習作品的進度。</p>'+rows(person.recent.filter(i=>i<5),true)+'<h2>我的收藏</h2>':'')+(a||b?(person.fav.length?rows(person.fav):'<p>還沒有收藏。點工具旁的書籤就能加入。</p>')+filmsSection(true,true):'')+btn('home','回工具箱','layout-grid','outline')
 }
 function account(){
- modal('我的帳號','<p>'+names[user]+' · 虛構資料，未登入正式帳號</p><div class="stack">'+btn('go:profile','個人學習空間','user-round')+btn('go:privacy','隱私與短片設定','shield-check')+btn('switch','切換至示範帳號「'+names[1-user]+'」','user-round')+btn('go:admin','管理介面示範','chart-no-axes-column')+'</div><small>切換後分開顯示兩人的示範進度與收藏。管理示範不授予權限。</small>')
+ modal('我的帳號','<p>'+names[user]+' · 虛構資料，未登入正式帳號</p><div class="stack">'+btn('go:profile','個人學習空間','user-round')+btn('go:journey','學習足跡','chart-no-axes-column')+btn('go:recent','最近使用','clock')+btn('go:privacy','隱私與短片設定','shield-check')+btn('switch','切換至示範帳號「'+names[1-user]+'」','user-round')+btn('go:admin','管理介面示範','chart-no-axes-column')+'</div><small>切換後分開顯示兩人的示範進度與收藏。管理示範不授予權限。</small>')
 }
 function privacy(){
- $('#view').innerHTML='<p>此原型不連接正式資料庫。下列為正式工具的紀錄類別及模擬設定。</p><div class="panel"><h2>這部裝置</h2><label class="line">自動顯示短片小窗<input id="auto" type="checkbox" '+(!read('off',false)?'checked':'')+'></label><small>關閉後仍能手動觀看。只在這部裝置記住偏好。</small><label class="line">模擬同意使用紀錄<input id="consent" type="checkbox" '+(person.consent?'checked':'')+'></label><small id="con">'+(person.consent?'已模擬同意，沒有上傳':'尚未模擬同意')+' · 不影響正式帳號</small></div><h2>各工具的資料與同步</h2>'+T.map(t=>'<details><summary>'+t.title+' · 未同步</summary><p>'+t.record+'。'+t.about+'</p><button disabled>刪除單一作品資料 · 未開放</button></details>').join('')+'<h2>下載與刪除</h2><p>跨資料庫功能尚未通過驗收。全部操作停用，未建立任何工作。</p>'+[['下載個人資料','仍需核對跨作品與課堂共享資料的範圍。'],['清除這部裝置的紀錄','未同步的本機內容可能永久遺失，雲端資料不受影響。'],['刪除共用帳號','影響所有作品及登入身分，完成後無法復原。共享內容與備份需另外審查。']].map(([t,d])=>'<div class="listline"><div><b>'+t+'</b><p>'+d+'</p></div><button disabled>尚未開放</button></div>').join('')+'<details><summary>檢視刪除進度與失敗範例（虛構）</summary><p>單一作品只影響所選作品，刪除後無法復原。整個帳號則需先凍結新寫入、逐處清理並複核，再移除登入身分。</p><p>範例狀態　2 / 4 步驟中斷。課堂共享資料範圍待核對，部分資料可能仍存在。請保留工作編號並聯絡管理者，切勿視為已刪除。</p></details>'
+ $('#view').innerHTML='<p>此原型不連接正式資料庫。下列為正式工具的紀錄類別及模擬設定。</p><div class="panel"><h2>這部裝置</h2><label class="line">自動顯示短片小窗<input id="auto" type="checkbox" '+(!read('off',false)?'checked':'')+'></label><small>關閉後仍能手動觀看。只在這部裝置記住偏好。</small><label class="line">正式服務同意流程示意（不影響本機試答）<input id="consent" type="checkbox" '+(person.consent?'checked':'')+'></label><small id="con">'+(person.consent?'已模擬同意，沒有上傳':'尚未模擬同意')+' · 不影響正式帳號</small></div><h2>各工具的資料與同步</h2>'+T.map(t=>'<details><summary>'+t.title+' · 未同步</summary><p>'+t.record+'。'+t.about+'</p><button disabled>刪除單一作品資料 · 未開放</button></details>').join('')+'<h2>下載與刪除</h2><p>跨資料庫功能尚未通過驗收。全部操作停用，未建立任何工作。</p>'+[['下載個人資料','仍需核對跨作品與課堂共享資料的範圍。'],['清除這部裝置的紀錄','未同步的本機內容可能永久遺失，雲端資料不受影響。'],['刪除共用帳號','影響所有作品及登入身分，完成後無法復原。共享內容與備份需另外審查。']].map(([t,d])=>'<div class="listline"><div><b>'+t+'</b><p>'+d+'</p></div><button disabled>尚未開放</button></div>').join('')+'<details><summary>檢視刪除進度與失敗範例（虛構）</summary><p>單一作品只影響所選作品，刪除後無法復原。整個帳號則需先凍結新寫入、逐處清理並複核，再移除登入身分。</p><p>範例狀態　2 / 4 步驟中斷。課堂共享資料範圍待核對，部分資料可能仍存在。請保留工作編號並聯絡管理者，切勿視為已刪除。</p></details>'
  $('#auto').onchange=e=>{write('off',!e.target.checked);write('until',0);floatState='wait';tell('已更新小窗偏好')}
  $('#consent').onchange=e=>{person.consent=e.target.checked;$('#con').textContent=(person.consent?'已模擬同意，沒有上傳':'尚未模擬同意')+' · 不影響正式帳號'}
 }
@@ -131,7 +131,7 @@ document.addEventListener('click',async e=>{
  case 'home':if(page==='hub'){$('#pop').close();drawHero()}else go('hub');break
  case 'close':$('#pop').close();break
  case 'account':account();break
- case 'switch':user=1-user;person=users[user];hero=person.pin??person.recent[0];go('hub');tell('已切換至 '+names[user]);break
+ case 'switch':user=1-user;person=users[user];hero=person.pin??person.recent[0];go('hub');window.previewDB?.refresh();tell('已切換至 '+names[user]);break
  case 'move':moveHero(i);$('[data-act="move:'+v+'"]').focus({preventScroll:true});break
  case 'pin':person.pin=person.pin===hero?null:hero;drawHero();$('[data-act=pin]').focus();tell(person.pin===null?'已取消釘選':'已釘選 '+T[hero].title);break
  case 'set':hero=i;person.pin=null;if(page!=='hub')go('hub');else{$('#pop').close();term='';$('.search input').value='';drawTools();drawHero();window.scrollTo(0,0)}break
@@ -146,10 +146,10 @@ document.addEventListener('click',async e=>{
  case 'share':share(v);break
  case 'copy':try{await navigator.clipboard.writeText($('#url').value);$('#msg').textContent='已複製連結'}catch{$('#url').select();$('#msg').textContent='請複製已選取的網址'}break
  case 'try':trial(i);break
- case 'answer':if(i===tasks[currentTool][3])advance();else $('#answer').textContent='再想一想。'+tasks[currentTool][4];break
+ case 'answer':if(!$('#answer').dataset.submitted){$('#answer').dataset.submitted='1';window.previewDB?.record(currentTool,i)}if(i===tasks[currentTool][3])advance();else $('#answer').textContent='再想一想。'+tasks[currentTool][4];break
  case 'advance':advance();break
  default:filmAction(a,v,b)
  }
 })
-$('#pop').addEventListener('close',()=>{if(['profile','recent','favorites'].includes(page))personal(page);if(page==='hub'||page==='shorts')floatRoute()})
+$('#pop').addEventListener('close',()=>{if(['profile','recent','favorites'].includes(page))personal(page);if(page==='hub'||page==='shorts')floatRoute();window.previewDB?.render()})
 window.addEventListener('DOMContentLoaded',()=>go(routed(),true))

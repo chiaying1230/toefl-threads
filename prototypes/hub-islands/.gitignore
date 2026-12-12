@@ -1,0 +1,4 @@
+# Original local clips stay out of Git.
+dist/assets/p14.*
+dist/assets/tang-jing-ye-si-001.*
+dist/assets/toeic-017.*
