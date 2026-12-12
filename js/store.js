@@ -157,7 +157,11 @@
   // Runs fn once start-up has finished (right away when it already has).
   function later(fn) {
     if (Store.ready) return Promise.resolve().then(fn);
-    return new Promise(function (resolve) { readyWaiters.push(resolve); }).then(fn);
+    var queuedUid=Store.user && Store.user.uid;
+    return new Promise(function (resolve) { readyWaiters.push(resolve); }).then(function(){
+      if(queuedUid && (!Store.user || Store.user.uid!==queuedUid))throw new Error('Account changed; retry the action.');
+      return fn();
+    });
   }
 
   function markReady() {
@@ -297,10 +301,12 @@
         return new Promise(function (resolve) {
           var first = true;
           auth.onAuthStateChanged(function (u) {
-            handleAuth(u).then(function (changed) {
+            var pending=handleAuth(u), generation=authGeneration;
+            pending.then(function (changed) {
+              if(generation!==authGeneration)return;
+              markReady();
               if (!first) return Store.emit("auth");
               first = false;
-              markReady();
               resolve();
               if (!provUid) return;
               // The screen already shows the device copy: redraw only if the account turned out different.
@@ -372,12 +378,19 @@
       Store.provisional = false;
       return Promise.resolve(true);
     }
-    // A different account than last time: drop the device copy that was on screen.
-    if (Store.provisional && !provBase) Store.state = guest;
+    // Isolate the incoming account before an asynchronous read; never save the old account's state under the new UID.
     Store.user = { uid: u.uid, name: u.displayName || "English learner", photo: u.photoURL };
     writeJSON(LAST_UID_KEY, u.uid);
     writeJSON(LAST_USER_KEY, Store.user);
     var cached = readJSON(CLOUD_CACHE + u.uid);
+    if(!provBase){
+      Store.state=withDefaults(cached || freshState());
+      Store.state.myPosts=[];Store.state.myComments=[];
+      provBase=JSON.parse(JSON.stringify(Store.state));
+      Store.pendingLocalPosts=[];
+    }
+    Store.provisional=true;Store.ready=false;
+    Store.emit('auth');
     return getWithRetry(db.collection("users").doc(u.uid), 3).then(function (snap) {
       if(generation!==authGeneration || Store.user?.uid!==u.uid)return false;
       var alreadyMerged = readJSON(MERGED_KEY) === u.uid;
