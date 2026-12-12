@@ -10,8 +10,8 @@ export function firebaseAdapter(app, expectedAppId) {
       const token=/^Bearer ([^\s]+)$/.exec(request.headers.get('Authorization')||'')?.[1];
       const ac=request.headers.get('X-Firebase-AppCheck');
       if(!token||!ac||token.length>12000||ac.length>12000)throw Error('unauthorized');
-      const [identity,appIdentity]=await Promise.all([auth.verifyIdToken(token,true),check.verifyToken(ac)]);
-      if(appIdentity.appId!==expectedAppId)throw Error('unauthorized');
+      const [identity,appIdentity]=await Promise.all([auth.verifyIdToken(token,true),check.verifyToken(ac,{consume:true})]);
+      if(appIdentity.alreadyConsumed || appIdentity.appId!==expectedAppId || identity.firebase?.sign_in_provider!=='google.com')throw Error('unauthorized');
       return {uid:identity.uid,admin:identity.hubAdmin===true};
     },
     async listEvents({from,until},limit){
