@@ -14,9 +14,21 @@ function quickCheck(){
 }
 const floating=$('#float'), movie=$('#cinema'), motion=matchMedia('(prefers-reduced-motion: reduce)')
 let floatState='wait',delayed,clip=0,muted=true,drag=null,oldPos=null,swipeTime=0
+function followSection(){
+ const channels=[
+  ['Instagram','www.instagram.com/toefu.app/','<g fill="none" stroke="#c62f6b" stroke-width="2.2"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.5"/></g><circle fill="#c62f6b" cx="17.9" cy="6.2" r="1.35"/>'],
+  ['Threads','www.threads.com/@toefu.app','<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M20.6 8.3C19.6 4.2 16.8 2 12 2 6.2 2 3.4 5.8 3.4 12S6.5 22 12 22c4.8 0 8.1-2.4 8.1-5.9 0-3.1-2.9-5-7-5-3.4 0-5.1 1.3-5.1 3.2 0 1.6 1.4 2.6 3.2 2.6 2.7 0 4.2-2.1 4.2-5.5 0-3-1.2-4.6-3.7-4.6-1.7 0-2.8.6-3.6 1.7"/>'],
+  ['TikTok','www.tiktok.com/@toefu.app','<path d="M13 2h3.6c.4 3.1 2 4.7 5 5v3.8a9.5 9.5 0 0 1-5-1.6v6.4a6.8 6.8 0 1 1-6.1-6.8v4a3 3 0 1 0 2.5 3Z"/>'],
+  ['YouTube','www.youtube.com/channel/UCbLZ4z-07e3aovcN3exgT7w','<rect x="0" y="4" width="24" height="16" rx="4.5" fill="#e00015"/><path d="M10 8.3v7.4l6.4-3.7Z" fill="white"/>']
+ ]
+ return '<nav class="social" aria-labelledby="followTitle"><div class="followBrand">'+avatar(0)+
+  '<div><h3 id="followTitle">追蹤 toEfu</h3><p>看最新短片，跟著練英文</p></div></div><div class="channels">'+
+  channels.map(([name,url,mark])=>'<a target="_blank" rel="noopener noreferrer" href="https://'+url+'" aria-label="'+name+'（另開分頁）"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">'+mark+'</svg>'+name+'</a>').join('')+
+  '</div></nav>'
+}
 function filmsSection(full=false,saved=false){
  let ids=saved?person.saved:[0,1,2]
- return '<section class="films"><div class="line"><h2>'+(saved?'收藏的短片':full?'短片放映室':'滑一下，學一點')+'</h2>'+(saved?'':btn('showmini','小窗播放','minimize-2','text'))+'</div>'+(ids.length?'<div class="covers">'+ids.map(n=>{const [file,title,t]=films[n];return btn('film:'+n,'<span><img loading="lazy" src="'+asset('/assets/'+file+'.webp')+'" alt="">'+icon('play')+'</span><b>'+title+'</b><small>'+t+' · '+clock(films[n][4])+'</small><small class=words>'+['月光、霜與思鄉','industrious · frugal','headline · imagination · biography'][n]+'</small>','','cover')}).join('')+'</div>':'<p>播放時選擇愛心，將短片加入收藏。</p>')+(saved?'':'<div class="social"><strong>追蹤 toEfu</strong>'+[['Instagram','www.instagram.com/toefu.app/'],['Threads','www.threads.com/@toefu.app'],['TikTok','www.tiktok.com/@toefu.app'],['YouTube','www.youtube.com/channel/UCbLZ4z-07e3aovcN3exgT7w']].map(([t,u])=>'<a target="_blank" rel="noopener noreferrer" href="https://'+u+'">'+t+icon('external-link')+'</a>').join('')+'</div>')+'</section>'
+ return '<section class="films"><div class="line"><h2>'+(saved?'收藏的短片':full?'短片放映室':'滑一下，學一點')+'</h2>'+(saved?'':btn('showmini','小窗播放','minimize-2','text'))+'</div>'+(ids.length?'<div class="covers">'+ids.map(n=>{const [file,title,t]=films[n];return btn('film:'+n,'<span><img loading="lazy" src="'+asset('/assets/'+file+'.webp')+'" alt="">'+icon('play')+'</span><b>'+title+'</b><small>'+t+' · '+clock(films[n][4])+'</small><small class=words>'+['月光、霜與思鄉','industrious · frugal','headline · imagination · biography'][n]+'</small>','','cover')}).join('')+'</div>':'<p>播放時選擇愛心，將短片加入收藏。</p>')+(saved?'':followSection())+'</section>'
 }
 function stopFilm(){clearTimeout(delayed);floating.hidden=true;floating.replaceChildren();if(movie.open)movie.close();movie.replaceChildren()}
 function floatRoute(){
