@@ -67,5 +67,71 @@ window.TANG_EPISODES = [
       { type: "cloze", word: "midnight", prompt: "At ___, its bell reaches my boat.", hint: "夜半鐘聲到客船", options: ["midnight", "morning", "noon", "sunset"], answer: "midnight" },
       { type: "listen", word: "temple", audio: "audio/ep02-line3.mp3", prompt: "聽一句詩，選出你聽到的單字", options: ["temple", "table", "tunnel", "simple"], answer: "temple" }
     ]
+  },
+  {
+    ep: 3,
+    slug: "jiang-xue",
+    title: "江雪",
+    author: "柳宗元",
+    authorEn: "Liu Zongyuan",
+    titleEn: "River Snow",
+    lines: [
+      { zh: "千山鳥飛絕", en: "Across a thousand peaks, no birds fly.", audio: "audio/ep03-line1.mp3" },
+      { zh: "萬逕人蹤滅", en: "On every path, all human tracks are gone.", audio: "audio/ep03-line2.mp3" },
+      { zh: "孤舟蓑笠翁", en: "Lone boat. Old man in straw cape and hat.", audio: "audio/ep03-line3.mp3" },
+      { zh: "獨釣寒江雪", en: "Alone, he fishes a cold river in snow.", audio: "audio/ep03-line4.mp3" }
+    ],
+    explainer: {
+      en: "Liu Zongyuan wrote this poem in exile. Snow covers every mountain and path, but one old man still fishes alone.",
+      zh: "柳宗元被貶到遠方時，寫下這首詩。大雪覆蓋每座山、每條路，卻有一位老翁，仍獨自釣魚。",
+      audio: "audio/ep03-explainer.mp3"
+    },
+    words: {
+      peak: { pos: "n.", zh: "山峰", ex: "Across a thousand peaks, no birds fly.", exZh: "千山鳥飛絕" },
+      path: { pos: "n.", zh: "小路", ex: "On every path, all human tracks are gone.", exZh: "萬逕人蹤滅" },
+      tracks: { pos: "n.", zh: "足跡；痕跡", ex: "On every path, all human tracks are gone.", exZh: "萬逕人蹤滅" },
+      alone: { pos: "adv.", zh: "獨自", ex: "Alone, he fishes a cold river in snow.", exZh: "獨釣寒江雪" },
+      exile: { pos: "n.", zh: "流放；被貶到遠方", ex: "Liu Zongyuan wrote this poem in exile.", exZh: "柳宗元被貶到遠方時，寫下這首詩。" }
+    },
+    questions: [
+      { type: "en2zh", word: "peak", prompt: "peak", options: ["山峰", "山谷", "河岸", "森林"], answer: "山峰" },
+      { type: "zh2en", word: "exile", prompt: "流放；被貶到遠方", options: ["exile", "exit", "excite", "explain"], answer: "exile" },
+      { type: "cloze", word: "path", prompt: "On every ___, all human tracks are gone.", hint: "萬逕人蹤滅", options: ["path", "peak", "boat", "roof"], answer: "path" },
+      { type: "cloze", word: "alone", prompt: "___, he fishes a cold river in snow.", hint: "獨釣寒江雪", options: ["Alone", "Along", "Asleep", "Afraid"], answer: "Alone" },
+      { type: "listen", word: "tracks", audio: "audio/ep03-line2.mp3", prompt: "聽一句詩，選出你聽到的單字", options: ["tracks", "trucks", "tricks", "trains"], answer: "tracks" }
+    ]
+  },
+  {
+    ep: 4,
+    slug: "chun-xiao",
+    title: "春曉",
+    author: "孟浩然",
+    authorEn: "Meng Haoran",
+    titleEn: "Spring Dawn",
+    lines: [
+      { zh: "春眠不覺曉", en: "I sleep through dawn in spring.", audio: "audio/ep04-line1.mp3" },
+      { zh: "處處聞啼鳥", en: "All around, I hear the birds sing.", audio: "audio/ep04-line2.mp3" },
+      { zh: "夜來風雨聲", en: "Last night brought wind and rain.", audio: "audio/ep04-line3.mp3" },
+      { zh: "花落知多少", en: "How many flowers fell? Who can say?", audio: "audio/ep04-line4.mp3" }
+    ],
+    explainer: {
+      en: "On a spring morning, birds sing everywhere. Last night's wind and rain knocked many flowers down. Spring is beautiful, but short.",
+      zh: "春天的早晨，到處是鳥叫。昨夜的風雨，打落了許多花。春天很美，卻很短暫。",
+      audio: "audio/ep04-explainer.mp3"
+    },
+    words: {
+      dawn: { pos: "n.", zh: "黎明；天剛亮", ex: "I sleep through dawn in spring.", exZh: "春眠不覺曉" },
+      around: { pos: "adv.", zh: "四處；周圍", ex: "All around, I hear the birds sing.", exZh: "處處聞啼鳥" },
+      wind: { pos: "n.", zh: "風", ex: "Last night brought wind and rain.", exZh: "夜來風雨聲" },
+      fell: { pos: "v.", zh: "落下（fall 的過去式）", ex: "How many flowers fell? Who can say?", exZh: "花落知多少" },
+      "knock down": { pos: "v.", zh: "打落；擊倒", ex: "Last night's wind and rain knocked many flowers down.", exZh: "昨夜的風雨，打落了許多花。" }
+    },
+    questions: [
+      { type: "en2zh", word: "dawn", prompt: "dawn", options: ["黎明", "黃昏", "午夜", "中午"], answer: "黎明" },
+      { type: "zh2en", word: "wind", prompt: "風", options: ["wind", "window", "wine", "wing"], answer: "wind" },
+      { type: "cloze", word: "fell", prompt: "How many flowers ___? Who can say?", hint: "花落知多少", options: ["fell", "fill", "feel", "fly"], answer: "fell" },
+      { type: "cloze", word: "around", prompt: "All ___, I hear the birds sing.", hint: "處處聞啼鳥", options: ["around", "alone", "about", "above"], answer: "around" },
+      { type: "listen", word: "dawn", audio: "audio/ep04-line1.mp3", prompt: "聽一句詩，選出你聽到的單字", options: ["dawn", "down", "town", "dark"], answer: "dawn" }
+    ]
   }
 ];
