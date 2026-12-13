@@ -4,13 +4,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {runInNewContext} from 'node:vm'
 const load=f=>readFileSync(new URL('../apps/readplus/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')
-const html=load('index.html'),js=load('stories.js')
+const html=load('index.html'),js=load('../../integrations/readplus/v9/src/p8_stories.js')
 const units=JSON.parse(js.split('const units=')[1].split('\nconst extra=')[0])
 const extra=js.split("Object.fromEntries('")[1].split("'")[0].split(/\s+/).map(s=>s[0])
 const letters=new Set([...html.split("ZY_FONT_CHARS=new Set(Array.from('")[1].split("'")[0],...extra])
 const grade=runInNewContext(html.slice(html.indexOf('const norm='),html.indexOf('const fmtS='))+html.slice(html.indexOf('function matchGrade('),html.indexOf('async function gradeOpen'))+';matchGrade')
 test('READ+ extensions load alongside the original gated player',()=>{
- assert.match(html,/<script defer src="\.\/stories.js"/)
+ assert.ok(html.includes(js))
  assert.ok(html.includes('hubReadplusCanPlay()')&&html.includes('hubReadplusBegin(S)'))
  assert.match(html,/option value="elem"/);assert.match(html,/option value="uni"/)
  assert.equal(units.length,10);assert.equal(new Set(units.map(x=>x.id)).size,10)

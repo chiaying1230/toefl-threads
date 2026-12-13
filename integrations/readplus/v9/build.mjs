@@ -11,7 +11,7 @@ const out = process.argv[2] || path.join(here, '..', 'site', 'index.html');
 
 // p1_head.html 的最後一行是 </head>，先拿掉，插入注音字型後再補回去
 const head = src('p1_head.html').replace(/\n$/, '');
-const scripts = ['p3_base.js', 'p4_check.js', 'p5_core.js', 'p5b_zy.js', 'p5c_report.js', 'p6_student.js', 'p7_teacher.js'].map(src).join('');
+const scripts = ['p3_base.js', 'p4_check.js', 'p5_core.js', 'p5b_zy.js', 'p5c_report.js', 'p6_student.js', 'p7_teacher.js', 'p8_stories.js'].map(src).join('');
 const html = head.slice(0, head.lastIndexOf('\n') + 1) + src('p0_font.html') + '</head>\n' + src('p2_body.html')
   + '<script>\n' + scripts + '</script>\n</body></html>\n';
 
