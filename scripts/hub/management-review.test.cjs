@@ -1,0 +1,1 @@
+const {test}=require('node:test');const {execFileSync}=require('node:child_process');const path=require('node:path');test('management unit tests',()=>{execFileSync(process.execPath,['--test',path.resolve(__dirname,'../../integrations/management/analytics.test.mjs')],{stdio:'inherit'});});

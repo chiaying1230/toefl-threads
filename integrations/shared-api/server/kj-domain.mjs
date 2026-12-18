@@ -6,6 +6,7 @@ export class AppError extends Error {
 }
 export const fail = (message, status) => { throw new AppError(message, status); };
 export const id = () => randomUUID();
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export const secret = () => randomBytes(32).toString('base64url');
 // Runtime room identities are verified Firebase UIDs, never client-supplied bearer secrets.
 export const digest = value => value || '';
@@ -45,7 +46,7 @@ export function validateBoard(board, cards, requireNamed = false) {
   if (!board || !Array.isArray(board.groups) || board.groups.length > 40 || !board.assignments || typeof board.assignments !== 'object' || Array.isArray(board.assignments)) fail('分群資料格式有誤。');
   const groupIds = new Set();
   const groups = board.groups.map(g => {
-    if (typeof g.id !== 'string' || g.id.length > 64 || groupIds.has(g.id) || g.id === 'wolf') fail('群組編號重複或無效。');
+    if (!g || typeof g.id !== 'string' || !SAFE_ID.test(g.id) || groupIds.has(g.id) || g.id === 'wolf') fail('群組編號重複或無效。');
     groupIds.add(g.id);
     const name = typeof g.name === 'string' ? g.name.trim() : '';
     if (name.length > 60 || (requireNamed && !name)) fail('請為每一個島嶼命名（最多 60 字）。');
@@ -99,7 +100,7 @@ export function applyAction(room, actor, input) {
   if (action === 'saveIdeas' || action === 'submitIdeas') {
     if (group.phase !== 'ideation' || member.ideaSubmitted) fail('個人發想已鎖定。', 409);
     if (!Array.isArray(data.ideas) || data.ideas.length > 24) fail('每人最多 24 張卡片。');
-    const ideas = data.ideas.map(c => ({ id: typeof c.id === 'string' && c.id.length < 64 ? c.id : id(), text: clean(c.text, '卡片內容') }));
+    const ideas = data.ideas.map(c => { if (!c || typeof c.id !== 'string' || !SAFE_ID.test(c.id)) fail('卡片編號無效。'); return {id:c.id,text:clean(c.text,'卡片內容')}; });
     if (new Set(ideas.map(c => c.id)).size !== ideas.length) fail('卡片編號重複。');
     if (action === 'submitIdeas' && ideas.length < 5) fail('至少需要 5 張卡片才能送出。');
     member.ideas = ideas;

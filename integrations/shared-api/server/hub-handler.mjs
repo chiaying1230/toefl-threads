@@ -1,7 +1,8 @@
 import {verifyRequest} from './hub-auth.mjs';
 import {handleGrade} from './grade.mjs';
+import {verifyConsent} from './kj-handler.mjs';
 // Separate endpoint: preserves the existing READ+ site's behavior during migration.
-export function createHubHandler({verify=verifyRequest,grade=handleGrade,now=Date.now,limit=30}={}){
+export function createHubHandler({verify=verifyRequest,grade=handleGrade,consent=verifyConsent,now=Date.now,limit=30}={}){
   const windows=new Map();
   return async request=>{
     const origin=request.headers.get('Origin');
@@ -24,6 +25,7 @@ export function createHubHandler({verify=verifyRequest,grade=handleGrade,now=Dat
     while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>64000){await reader.cancel();return reply(413,{error:'請求內容太大'});}chunks.push(value);}
     const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
     let body;try{body=JSON.parse(new TextDecoder().decode(bytes));}catch{return reply(400,{error:'請求不是正確的 JSON'});}
+    try{await consent(request,user.uid);}catch{return reply(403,{error:'請先確認工具紀錄說明'});}
     try{const result=await grade(body,{signal:request.signal});return reply(result.status,result.json);}
     catch{return reply(502,{error:'AI 服務暫時無法使用'});}
   };

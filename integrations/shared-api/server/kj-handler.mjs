@@ -11,6 +11,11 @@ export function createKjHandler({verify=verifyRequest,consent=verifyConsent,now=
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Firebase-AppCheck'}});
     if(!['GET','POST'].includes(request.method))return reply(405,{error:'不支援此操作'});
     let user;try{user=await verify(request);}catch{return reply(401,{error:'請重新登入'});}
+    const minute=Math.floor(now()/60000),bucket=windows.get(user.uid);
+    if(bucket?.minute===minute&&bucket.count>=80)return reply(429,{error:'請稍候再試'});
+    if(windows.size>4096)for(const [uid,b]of windows)if(b.minute!==minute)windows.delete(uid);
+    if(windows.size>8192&&!windows.has(user.uid))return reply(429,{error:'請稍候再試'});
+    windows.set(user.uid,{minute,count:bucket?.minute===minute?bucket.count+1:1});
     try{
       // Polling does not need a Firestore read every four seconds. Writes always recheck.
       if(request.method==='POST'||(consentedReads.get(user.uid)||0)<=now()){
@@ -19,11 +24,6 @@ export function createKjHandler({verify=verifyRequest,consent=verifyConsent,now=
     }catch{return reply(403,{error:'請回入口確認新增工具的紀錄說明'});}
     if(consentedReads.size>4096)for(const [uid,expires]of consentedReads)if(expires<=now())consentedReads.delete(uid);
     if(consentedReads.size>8192)return reply(429,{error:'請稍候再試'});
-    const minute=Math.floor(now()/60000),bucket=windows.get(user.uid);
-    if(bucket?.minute===minute&&bucket.count>=80)return reply(429,{error:'請稍候再試'});
-    if(windows.size>4096)for(const [uid,b]of windows)if(b.minute!==minute)windows.delete(uid);
-    if(windows.size>8192&&!windows.has(user.uid))return reply(429,{error:'請稍候再試'});
-    windows.set(user.uid,{minute,count:bucket?.minute===minute?bucket.count+1:1});
     if(!env.DB)return reply(503,{error:'課堂服務尚未就緒'});
     try{
       const url=new URL(request.url),op=url.pathname.replace('/api/kj/','');
@@ -44,7 +44,7 @@ export function createKjHandler({verify=verifyRequest,consent=verifyConsent,now=
         const made=createRoom(input);made.room.hostHash=user.uid;
         const rows=await db.batch([
           db.prepare('INSERT OR IGNORE INTO kj_rooms(code,owner_uid,revision,data,created_at) VALUES(?,?,?,?,?)').bind(made.room.code,user.uid,1,JSON.stringify(made.room),now()),
-          eventStatement(db,made.room.code,user.uid,{type:'create',title:made.room.title,question:made.room.question},now())
+          eventStatement(db,made.room.code,user.uid,{type:'create'},now())
         ]);
         if(rows[0].meta.changes!==1)fail('活動代碼碰撞，請再建立一次。',409);
         return reply(201,{code:made.room.code,token:crypto.randomUUID(),role:'host'});
@@ -61,7 +61,7 @@ export function createKjHandler({verify=verifyRequest,consent=verifyConsent,now=
         if(actor)return reply(200,{code,role:actor.role,token:crypto.randomUUID(),memberId:actor.memberId});
         const joined=joinRoom(room,input);const member=room.groups.flatMap(g=>g.members).find(m=>m.id===joined.memberId);member.tokenHash=user.uid;
         room.revision++;
-        await commit(db,row.revision,room,user.uid,{type:'join',groupId:input.groupId,nickname:member.nickname},now());
+        await commit(db,row.revision,room,user.uid,{type:'join'},now());
         return reply(201,{code,role:'student',token:crypto.randomUUID(),memberId:member.id});
       }
       const actor=authenticate(room,user.uid);
@@ -73,8 +73,8 @@ export function createKjHandler({verify=verifyRequest,consent=verifyConsent,now=
       }
       if(op==='action'&&request.method==='POST'){
         applyAction(room,actor,input);room.revision++;
-        if(JSON.stringify(room).length>2000000)fail('活動資料已達上限，請匯出既有成果。',413);
-        await commit(db,row.revision,room,user.uid,{type:'action',action:input.action,data:input.data},now());
+        if(new TextEncoder().encode(JSON.stringify(room)).byteLength>2000000)fail('活動資料已達上限，請匯出既有成果。',413);
+        await commit(db,row.revision,room,user.uid,{type:'action',action:String(input.action).slice(0,32)},now());
         return reply(200,projectRoom(room,actor));
       }
       return reply(404,{error:'找不到此操作'});

@@ -157,7 +157,11 @@
   // Runs fn once start-up has finished (right away when it already has).
   function later(fn) {
     if (Store.ready) return Promise.resolve().then(fn);
-    return new Promise(function (resolve) { readyWaiters.push(resolve); }).then(fn);
+    var queuedUid=Store.user && Store.user.uid;
+    return new Promise(function (resolve) { readyWaiters.push(resolve); }).then(function(){
+      if(queuedUid && (!Store.user || Store.user.uid!==queuedUid))throw new Error('Account changed; retry the action.');
+      return fn();
+    });
   }
 
   function markReady() {
@@ -297,10 +301,12 @@
         return new Promise(function (resolve) {
           var first = true;
           auth.onAuthStateChanged(function (u) {
-            handleAuth(u).then(function (changed) {
+            var pending=handleAuth(u), generation=authGeneration;
+            pending.then(function (changed) {
+              if(generation!==authGeneration)return;
+              markReady();
               if (!first) return Store.emit("auth");
               first = false;
-              markReady();
               resolve();
               if (!provUid) return;
               // The screen already shows the device copy: redraw only if the account turned out different.
@@ -360,7 +366,11 @@
   }
 
   // Resolves to true when the account state differs from what was on screen (provisional start only).
+  var authGeneration=0;
   function handleAuth(u) {
+    var generation=++authGeneration;
+    clearTimeout(saveTimer);
+    saveTimer=null;
     var provBase = Store.provisional && Store.user && u && Store.user.uid === u.uid ? provisionalBase : null;
     if (!u) {
       Store.user = null;
@@ -368,13 +378,21 @@
       Store.provisional = false;
       return Promise.resolve(true);
     }
-    // A different account than last time: drop the device copy that was on screen.
-    if (Store.provisional && !provBase) Store.state = guest;
+    // Isolate the incoming account before an asynchronous read; never save the old account's state under the new UID.
     Store.user = { uid: u.uid, name: u.displayName || "English learner", photo: u.photoURL };
     writeJSON(LAST_UID_KEY, u.uid);
     writeJSON(LAST_USER_KEY, Store.user);
     var cached = readJSON(CLOUD_CACHE + u.uid);
+    if(!provBase){
+      Store.state=withDefaults(cached || freshState());
+      Store.state.myPosts=[];Store.state.myComments=[];
+      provBase=JSON.parse(JSON.stringify(Store.state));
+      Store.pendingLocalPosts=[];
+    }
+    Store.provisional=true;Store.ready=false;
+    Store.emit('auth');
     return getWithRetry(db.collection("users").doc(u.uid), 3).then(function (snap) {
+      if(generation!==authGeneration || Store.user?.uid!==u.uid)return false;
       var alreadyMerged = readJSON(MERGED_KEY) === u.uid;
       var cloudState = snap.exists ? snap.data() : null;
       var s;
@@ -400,12 +418,18 @@
       Store.state = s;
       Store.provisional = false;
       Store.pendingLocalPosts = alreadyMerged ? [] : guest.myPosts.slice();
+      if(!alreadyMerged){
+        var preferences=guest.prefs, goal=guest.daily.goal;
+        guest=freshState();guest.prefs=preferences;guest.daily.goal=goal;
+        writeJSON(KEY,guest);
+      }
       writeJSON(MERGED_KEY, u.uid);
       writeJSON(CLOUD_CACHE + u.uid, s);
       ensurePublicProfile(u.uid);
       if (!snap.exists || !alreadyMerged || editedHere) pushUserDoc();
       return changed;
     }).catch(function (e) {
+      if(generation!==authGeneration || Store.user?.uid!==u.uid)return false;
       // Stay signed in. Use the last copy saved on this device and try the cloud again later.
       console.error(e);
       Store.provisional = false;
@@ -660,7 +684,7 @@
     // At most one reply every 10 seconds; the reply counter moves in the same batch.
     var b = db.batch();
     var ref = db.collection("comments").doc();
-    b.set(limitsRef(), { comment: now() }, { merge: true });
+    b.set(limitsRef(), { comment: now(), commentId: ref.id }, { merge: true });
     b.set(ref, {
       postId: post.id, coll: collOf(post), uid: Store.user.uid, name: p.name, handle: p.handle, avatar: p.avatar, text: text,
       createdAt: now()
@@ -678,7 +702,7 @@
     }
     var b = db.batch();
     b.delete(db.collection("comments").doc(comment.id));
-    b.set(limitsRef(), { uncomment: now() }, { merge: true });
+    b.set(limitsRef(), { uncomment: now(), uncommentId: comment.id }, { merge: true });
     var undo = bumpIn(b, post, "replies", -1);
     return b.commit().catch(function (e) { undo(); throw e; });
   };
@@ -710,7 +734,7 @@
     var uid = Store.user.uid;
     deleting = true;
     var mine = function (coll) { return db.collection(coll).where("uid", "==", uid).get().then(function (s) { return s.docs; }); };
-    var one = function (docs, fn) { return docs.reduce(function (p, d) { return p.then(function () { return fn(d).catch(function (e) { console.error(e); }); }); }, Promise.resolve()); };
+    var one = function (docs, fn) { return docs.reduce(function (p, d) { return p.then(function () { return fn(d); }); }, Promise.resolve()); };
     // Likes and reposts: remove each record together with its counter.
     var undoRecord = function (field) {
       return function (d) {
@@ -736,7 +760,7 @@
       .then(function () {
         progress("Removing your profile…");
         return Promise.all(["profiles", "pushTokens", "limits", "users"].map(function (c) {
-          return db.collection(c).doc(uid).delete().catch(function (e) { console.error(e); });
+          return db.collection(c).doc(uid).delete();
         }));
       })
       .then(function () {

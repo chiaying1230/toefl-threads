@@ -31,9 +31,11 @@ test('preflight allows only the fixed frontend and never reflects arbitrary orig
   assert.equal((await handler(new Request('https://backend.test',{method:'OPTIONS',headers:{Origin:'https://evil.test'}}))).status,403);
 });
 test('body limits and per-user burst limits are enforced before paid calls',async()=>{
-  let calls=0;const handler=createHubHandler({verify:async()=>({uid:'alice'}),grade:async()=>{calls++;return{status:200,json:{correct:true}};},limit:3});
+  let calls=0;const handler=createHubHandler({verify:async()=>({uid:'alice'}),consent:async()=>{},grade:async()=>{calls++;return{status:200,json:{correct:true}};},limit:3});
   assert.equal((await handler(post({answer:'x'.repeat(64001)}))).status,413);assert.equal(calls,0);
   assert.equal((await handler(post({task:'grade'}))).status,200);
   assert.equal((await handler(post({task:'hint'}))).status,200);
   assert.equal((await handler(post({task:'report'}))).status,429);assert.equal(calls,2);
 });
+
+test('unconsented account cannot invoke the AI provider',async()=>{let calls=0;const handler=createHubHandler({verify:async()=>({uid:'alice'}),consent:async()=>{throw Error('not consented');},grade:async()=>{calls++;}});assert.equal((await handler(post({task:'grade'}))).status,403);assert.equal(calls,0);});

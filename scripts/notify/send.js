@@ -42,8 +42,8 @@ async function run({ db, send, Timestamp, FieldValue, now = new Date(), log = co
   const users = {};
   (await db.collection("pushTokens").get()).forEach((d) => {
     const x = d.data();
-    if (Array.isArray(x.tokens) && x.tokens.length) {
-      users[d.id] = { tokens: x.tokens, prefs: x.prefs || {}, tz: typeof x.tz === "number" ? x.tz : 480 };
+    if (Array.isArray(x.tokens) && x.tokens.some(t => typeof t === 'string' && t.length > 0 && t.length <= 4096)) {
+      users[d.id] = { tokens: x.tokens.filter(t => typeof t === 'string' && t.length > 0 && t.length <= 4096).slice(0,10), prefs: x.prefs || {}, tz: Number.isFinite(x.tz) ? Math.max(-720,Math.min(840,Math.trunc(x.tz))) : 480 };
     }
   });
 
