@@ -1,0 +1,31 @@
+name: Owner totals
+
+# Once a day (about 04:50 Taiwan time): writes the totals shown on /admin/ (scripts/quiz/owner-stats.js).
+# Uses the same repository secret as the notifications: FIREBASE_SERVICE_ACCOUNT.
+on:
+  schedule:
+    - cron: "50 20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: owner-stats
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  totals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/quiz/package-lock.json
+      - run: npm ci --prefix scripts/quiz --omit=dev --no-audit --no-fund
+      - run: node scripts/quiz/owner-stats.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

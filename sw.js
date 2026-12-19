@@ -1,7 +1,7 @@
 // toEfu service worker: offline cache (cache first, refreshed in the background) + push notifications.
 /* global importScripts, firebase */
 // Bump on every deploy: the new worker then downloads the whole new version at once.
-var CACHE = "toefu-v29-contact";
+var CACHE = "toefu-v30-admin";
 var SHELL = [
   "./", "index.html", "js/platform-entry.js", "css/style.css", "js/core.js", "js/store.js", "js/app.js", "js/firebase-config.js",
   "js/data/base.js",
@@ -28,7 +28,7 @@ self.addEventListener("fetch", function (event) {
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   // New tools manage their own offline records. Never cache preview/release flags
   // or fall back to the TOEFU app shell for a failed hub/tool navigation.
-  if (/^\/(hub|apps|profile|privacy|shorts|journey|favorites|recent)\//.test(new URL(req.url).pathname)) return;
+  if (/^\/(admin|hub|apps|profile|privacy|shorts|journey|favorites|recent)\//.test(new URL(req.url).pathname)) return;
   var update = fetch(req).then(function (res) {
     if (res.ok) {
       var copy = res.clone();

@@ -463,6 +463,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Daily totals for the owner page /admin/ (written by scripts/quiz/owner-stats.js with an admin key).
+    // Only an account with the hubAdmin role can read them. The role opens nothing else.
+    match /adminStats/{docId} {
+      allow get: if docId == 'latest' && signedIn() && request.auth.token.get('hubAdmin', false) == true;
+      allow list, write: if false;
+    }
+
     // Bookkeeping for the notification sender (GitHub Actions uses an admin key).
     // No app user can read or write it.
     match /notifyState/{docId} {

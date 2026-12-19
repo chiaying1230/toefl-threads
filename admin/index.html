@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>toEfu 站長工作台</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="stylesheet" href="admin.css"></head><body>
+<header><img src="../icon.svg" width="40" height="40" alt=""><b>toEfu</b><span>站長工作台</span><button id="signout" class="plain" hidden>登出</button></header>
+<main>
+<p id="demo" class="note" hidden>本機預覽，以下全是虛構數字。</p>
+<section id="gate"><h1>站長登入</h1><p id="status" role="status">正在確認登入狀態…</p><button id="signin" hidden>使用 Google 登入</button></section>
+<div id="report" hidden>
+<section><h1>這週有多少人在用？</h1><p id="range"></p><p id="stale" class="note" hidden></p><p id="partial" class="note" hidden>本週紀錄太多，只算了一部分，各工具的實際數字會更高。</p><dl id="cards"></dl></section>
+<section><h2>每天使用工具的人數</h2><div id="daily" class="daily"></div></section>
+<section><h2>各工具使用狀況</h2><div class="scroll" tabindex="0" role="region" aria-label="各工具使用狀況，可左右捲動"><table><thead><tr><th scope="col">工具</th><th scope="col">本週人數</th><th scope="col">前一週</th><th scope="col">回訪</th><th scope="col">使用紀錄</th></tr></thead><tbody id="tools"></tbody></table></div></section>
+<section><h2>貼文與測驗</h2><div class="scroll" tabindex="0" role="region" aria-label="貼文與測驗，可左右捲動"><table><thead><tr><th scope="col">項目</th><th scope="col">本週</th><th scope="col">前一週</th><th scope="col">累計</th></tr></thead><tbody id="content"></tbody></table></div></section>
+<details><summary>這些數字怎麼算</summary><ul>
+<li>每天凌晨更新一次，算到前一天為止（臺灣時間），不是即時數字。</li>
+<li>工具人數只包含登入並同意留下紀錄的人。沒登入的玩家，例如舊版《資優？績優！》的匿名玩家，不在裡面，所以會比海報上的累計數字少很多。</li>
+<li>TOEFU 只計算從工具箱點進去的次數，直接打開 toefu.app 的人沒有算進來。</li>
+<li>「回訪」是本週有兩天以上使用同一個工具的人數。</li>
+<li>已排除站長自己的帳號。</li></ul></details>
+</div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+<script src="../js/firebase-config.js"></script><script src="admin.js"></script>
+</body></html>
