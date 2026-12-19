@@ -58,3 +58,13 @@ test('only release assets and original consent controls are shipped',()=>{
  assert.doesNotMatch(html+app+source('hub/islands/film.js'),/previewDB|te-demo-v2|reports\.js|localhost|127\.0\.0\.1|虛構資料|示範帳號|\/admin\//)
  for(const asset of ['actors.webp','islands.webp','p14.mp4','tang-jing-ye-si-001.mp4','toeic-017.mp4'])assert.ok(fs.statSync(path.join(__dirname,'../../hub/islands/assets',asset)).size>10000)
 })
+
+test('unset and invalid pins never carry into another profile',()=>{
+ const c=vm.createContext({identity:{consented:true},owner:'beta',T:[{i:0}],read:()=>({})})
+ vm.runInContext(segment('function loadPerson','function save'),c)
+ assert.equal(c.loadPerson().pin,null)
+ c.read=()=>({pin:'0',fav:[99,-1],recent:[-1],saved:[-1,4]})
+ const prefs=c.loadPerson()
+ assert.equal(prefs.pin,null);assert.equal(prefs.fav.length+prefs.recent.length+prefs.saved.length,0)
+ c.read=()=>({pin:0});assert.equal(c.loadPerson().pin,0)
+})

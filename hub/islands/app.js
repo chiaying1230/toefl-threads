@@ -26,7 +26,7 @@ let activity=[],reportState='',inFlight=null
 function loadPerson(){
  const p=read('prefs:'+owner,{})
  const list=(v,n)=>[...new Set(Array.isArray(v)?v.filter(i=>Number.isInteger(i)&&i>=0&&i<n):[])]
- return {fav:list(p.fav,8),recent:identity.consented?list(p.recent,8):[],saved:list(p.saved,3),pin:T[p.pin]?.i===p.pin?p.pin:null}
+ return {fav:list(p.fav,8),recent:identity.consented?list(p.recent,8):[],saved:list(p.saved,3),pin:Number.isInteger(p.pin)&&T[p.pin]?p.pin:null}
 }
 function save(){
  if(!owner){tell('請等候帳號載入後再儲存。');return}
@@ -52,9 +52,9 @@ function launch(i){
  const t=T[i],target=HubEntry.resolveTool(t.id,catalog),s=HubAccount.getState()
  if(!target)return tell('找不到這個工具，請重新整理。')
  if(s.user&&s.consented&&owner==='user:'+s.user.uid){
-  person.recent=[i,...person.recent.filter(k=>k!==i)];save()
   try{HubAccount.enqueue('hub','open',crypto.randomUUID(),{tool:t.id})}
   catch(e){return tell('無法保留開啟紀錄，請先至我的帳號處理同步。')}
+  person.recent=[i,...person.recent.filter(k=>k!==i)];save()
   location.assign(i===0?'/index.html':new URL(target.destination).pathname)
  }else location.assign('login.html?tool='+t.id)
 }
@@ -183,7 +183,7 @@ function go(p,keep=false){
   $(location.hash)?.scrollIntoView()
  }
 }
-window.addEventListener('popstate',()=>go(routed(),true))
+window.addEventListener('popstate',()=>{if(location.hash!=='#main')go(routed(),true)})
 function moveHero(n){hero=(hero+n+8)%8;drawHero();tell(T[hero].title+'，'+progress(hero))}
 function rows(ids,withProgress=false){
  return '<div class="rows">'+ids.map(i=>{let t=T[i],f=person.fav.includes(i);return '<article>'+btn('detail:'+i,avatar(i)+'<span><strong>'+t.title+'</strong><span class="desc">'+(withProgress?progress(i):t.desc)+'</span></span>','','tool')+ib('fav:'+i,(f?'取消收藏':'收藏')+t.title,'bookmark',f?'on':'','aria-pressed="'+f+'"')+'</article>'}).join('')+'</div>'
