@@ -1,0 +1,70 @@
+name: Verify single hub owner
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Check the private target or set only its hubAdmin claim
+        required: true
+        default: check
+        options: [check, grant]
+permissions:
+  contents: read
+concurrency:
+  group: verify-single-hub-owner
+  cancel-in-progress: false
+jobs:
+  bind:
+    if: github.repository == 'chiaying1230/toefl-threads' && github.ref == 'refs/heads/claude/magical-davinci-o7fmqc' && github.actor == github.repository_owner && github.triggering_actor == github.actor && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --omit=dev --prefix scripts/quiz --no-audit --no-fund
+      - name: Verify one Google identity and preserve other roles
+        working-directory: scripts/quiz
+        env:
+          MODE: ${{ inputs.mode }}
+          PRIVATE_OWNER: ${{ secrets.TOEFU_ADMIN_EMAIL }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const {initializeApp,cert}=require('firebase-admin/app');
+          const {getAuth}=require('firebase-admin/auth');
+          const {isDeepStrictEqual}=require('node:util');
+          async function run(){
+            const email=process.env.PRIVATE_OWNER;
+            const mode=process.env.MODE;
+            if(!email||!/^\S+@gmail\.com$/.test(email)||!['check','grant'].includes(mode)){
+              console.error('Missing private configuration or invalid mode.');process.exitCode=1;return;
+            }
+            const key=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'null');
+            if(key?.project_id!=='toefl-threads'||process.env.FIREBASE_AUTH_EMULATOR_HOST)throw Error();
+            const auth=getAuth(initializeApp({projectId:'toefl-threads',credential:cert(key)}));
+            const target=await auth.getUserByEmail(email);
+            const matches=u=>u.uid===target.uid&&u.disabled===false&&u.emailVerified===true&&u.email===email&&
+              u.providerData.some(p=>p.providerId==='google.com'&&p.email===email);
+            if(!matches(target)){console.error('Identity did not pass Google verification.');process.exitCode=1;return;}
+            const prior=target.customClaims||{};
+            if(prior.hubAdmin===true){console.log('Verified owner role is already active.');return;}
+            if(Object.hasOwn(prior,'hubAdmin'))throw Error();
+            if(mode==='check'){console.log('Verified eligible Google identity. No change.');return;}
+            const current=await auth.getUser(target.uid);
+            if(!matches(current)||!isDeepStrictEqual(prior,current.customClaims||{}))throw Error();
+            const after={...prior,hubAdmin:true};
+            await auth.setCustomUserClaims(target.uid,after);
+            const verified=await auth.getUser(target.uid);
+            if(!matches(verified)||!isDeepStrictEqual(after,verified.customClaims))throw Error();
+            console.log('Verified owner role grant and preservation of other claims.');
+          }
+          run().catch(e=>{
+            const known=['auth/user-not-found','auth/insufficient-permission','auth/invalid-credential'];
+            console.error(known.includes(e?.code)?e.code:'Owner verification incomplete. Check privately before retrying.');
+            process.exitCode=1;
+          });
+          NODE
