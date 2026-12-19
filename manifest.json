@@ -2,7 +2,7 @@
   "name": "toEfu",
   "short_name": "toEfu",
   "description": "Learn English words from funny threads.",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
