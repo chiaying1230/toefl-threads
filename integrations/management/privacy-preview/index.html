@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>toEfu ｜ 隱私中心演練</title><link rel="stylesheet" href="lab.css"><script defer src="lab.js"></script></head>
+<body><header><b>toEfu</b> 隱私中心 <strong>本機演練 · 全部為虛構資料</strong></header>
+<main><h1>我的資料，自己決定</h1><p>這裡使用模擬帳號，所有操作只影響本機測試資料。正式下載與刪除尚未開放。</p>
+<section class="intro"><h2 id="mode">正在建立模擬帳號…</h2><p id="inventory"></p>
+<div class="actions"><button id="new">換成個人範例</button><button id="shared">換成共用教室範例</button></div></section>
+<div class="notice" role="status" aria-live="polite" id="notice">正在讀取…</div>
+<section><h2>01　下載我的資料副本</h2>
+<p>範例檔案含 TOEFU 單字與進度、個人檔案、工具箱偏好、事件摘要、QuickDo 工作區及自己在 KJ 寫的卡片。檔案可能包含私人筆記，請妥善保管。</p>
+<details><summary>哪些資料不會包含在內？</summary><p>這是部分匯出。完整事件內文、同學的卡片、共編成果、含他人資訊的檢舉內容、匿名活動、裝置快取、推播憑證與備份均未匯出。</p></details>
+<div class="actions"><button id="copy" class="primary">下載範例 JSON</button><button id="preview">預覽檔案內容</button></div>
+<pre id="output" tabindex="0" hidden></pre></section>
+<section><h2>02　只刪除 QuickDo</h2><p>清除這個模擬帳號的 QuickDo 工作區及其事件。READ+、工具箱收藏、其他作品和帳號都會保留。</p>
+<button class="danger" id="quickdo">查看單一作品刪除範圍</button></section>
+<section><h2>03　刪除整個共用帳號</h2><p>清除模擬帳號的私人文件與可獨立移除的 KJ 資料，確認清除完成後才移除模擬身分。發現同學共用的教室就停止，交由人工處理。</p>
+<ol id="stages"><li>確認共同作品與保留例外</li><li>停止寫入與重新登入</li><li>停用現有登入狀態</li><li>清除 Firestore 私人文件</li><li>清除 KJ 個人資料</li><li>核對兩個資料庫</li><li>移除模擬帳號身分</li><li>再次確認清除範圍</li></ol>
+<label id="fault"><input type="checkbox" id="interrupt"> 模擬 KJ 服務中斷，測試失敗後重試</label>
+<button id="erase" class="danger">查看整個帳號刪除範圍</button></section>
+<footer>模擬身分無法代替 Google 重新驗證。正式環境仍須處理備份、其他裝置和資料保留義務。</footer></main>
+<dialog id="dialog" aria-labelledby="title"><h2 id="title"></h2><p id="scope"></p>
+<p>送出後已清除的資料無法復原。即使中途失敗，也不會還原已完成的步驟。</p>
+<label for="phrase">請輸入「<b id="expected"></b>」以確認</label><input id="phrase" autocomplete="off">
+<p role="alert" id="error"></p><div class="actions"><button id="cancel" autofocus>取消</button><button class="danger" id="confirm">確認模擬刪除</button></div></dialog></body></html>

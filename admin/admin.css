@@ -1,0 +1,18 @@
+*{box-sizing:border-box}body{margin:0;background:#fbfaf4;color:#183d36;font:1rem/1.7 system-ui,"Microsoft JhengHei",sans-serif}
+header,main{max-width:1100px;margin:auto;padding:1.2rem 4%}header,nav,.filters,.line{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header{border-bottom:1px solid #becbc3}header b{font:900 1.7rem Georgia}strong{margin-left:auto;color:#824218;background:#faedcc;padding:.25rem .7rem}
+nav a{color:#18584a;text-underline-offset:6px}nav{margin-bottom:2rem}section{margin-bottom:3rem;scroll-margin-top:1rem}
+h1,h2{line-height:1.35;margin:.5rem 0 1rem}h1{font:700 clamp(1.9rem,5vw,3.35rem)/1.4 Georgia,serif}h2{font-size:1.4rem}
+.label{font-weight:700;letter-spacing:.1em;color:#865027}p{margin:.55rem 0;color:#415a53}
+button,select,summary{font:inherit;cursor:pointer;min-height:46px}button,select{padding:.45rem .85rem;border-radius:6px;border:1px solid #638278}
+label{font-weight:600;max-width:100%}select{display:block;background:white;color:inherit;max-width:100%}button{background:#195749;color:white}
+button:disabled{background:#565d5a;cursor:default}.filters{align-items:flex-end;margin:1rem 0}
+.columns{display:grid;grid-template-columns:1.65fr 1fr;gap:2rem;margin:1.6rem 0}aside{background:#e2efe2;padding:1.5rem;border-top:4px solid #24594c}
+#insight{margin-bottom:1.4rem}#insight b{font-size:1.25rem}progress{display:block;width:100%;accent-color:#187158;height:1.1rem}
+.line{background:none;color:#15392e;border:0;border-bottom:1px solid #c6d1c9;border-radius:0;width:100%;padding:.7rem .25rem;text-align:left;gap:.65rem}
+.line:hover{background:#f4efdc}.line b{flex:1}.line small{display:block}.face{display:inline-block;width:3rem;height:3rem;background:url('/hub/islands/assets/actors.webp') 0 0/400% 200%;mix-blend-mode:multiply}
+.t1{background-position:33.33% 0}.t2{background-position:66.66% 0}.t3{background-position:100% 0}.t4{background-position:0 100%}.t5{background-position:33.33% 100%}.t6{background-position:66.66% 100%}.t7{background-position:100% 100%}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:.65rem;border-bottom:1px solid #c6d1c9}th{background:#e2efe2;white-space:nowrap}
+td:nth-child(n+3),th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+details,footer{padding:1rem 0}summary{font-weight:700;padding:.8rem 0}:focus-visible{outline:3px solid #a93d0b;outline-offset:3px}
+@media(max-width:750px){.columns{grid-template-columns:1fr}header{gap:.5rem}strong{margin:0}nav a{padding:.55rem 0}.line{font-size:.94rem}aside{padding:1rem}}

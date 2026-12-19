@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>toEfu ｜ 作品觀察室（虛構資料）</title>
+<link rel="stylesheet" href="admin.css"><script defer src="admin.js"></script>
+<header><span class="face t0"></span><b>toEfu</b> <span>站長工作台</span><strong>虛構資料 · 本機預覽</strong></header>
+<main><nav><a href="#report">使用趨勢</a><a href="#research">研究資料</a><a href="#dictionary">指標說明</a></nav>
+<section id="report"><p class="label">01　／　每週觀察</p>
+<h1>哪些作品讓人再回來？</h1>
+<div class="filters"><label>統計週（臺北時間）<select id="week"><option value="0">2026.12.07 — 12.13</option><option value="1">2026.11.30 — 12.06</option><option value="2">2026.11.23 — 11.29</option></select></label>
+<label>作品<select id="tool"><option value="all">全部作品</option></select></label></div>
+<p role="status" id="msg">正式服務尚未啟用。此頁只提供本機模擬。</p>
+<div class="columns"><article><h2>一週活躍帳號</h2><p>點選作品看個別紀錄。橫條長度代表帳號數。</p>
+<div id="chart"></div></article>
+<aside><h2>回訪與跨作品使用</h2><div id="insight"></div><p>跨作品數字有重疊，請勿直接相加。回訪僅代表再次使用，無法推論學習成效。</p></aside></div></section>
+<section id="research"><p class="label">02　／　研究資料中心</p>
+<h2>事件彙總預覽</h2><p>下方篩選只影響事件表和 CSV。每週僅包含已同意的共用事件，未涵蓋所有工具內活動。</p>
+<div class="filters"><label>事件類型<select id="kind"><option value="all">全部事件</option></select></label><button id="export" disabled>下載範例 CSV</button></div>
+<p id="approval"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="事件統計，可左右捲動"><table><thead><tr><th>作品</th><th>事件</th><th>活躍帳號</th><th>事件次數</th></tr></thead><tbody id="rows"></tbody></table></div>
+<details id="dictionary" open><summary>資料字典與隱私限制</summary>
+<p>week_start 為週一日期。tool 是作品代碼，kind 是事件類型。active_accounts 是該列不同帳號數，events 是事件次數，每帳號、作品與事件每天最多計 20 次。</p>
+<p>回訪指同一週至少兩天使用同一作品。人次向下取至 5 的倍數，回訪率向下取至 5 個百分點。小於 5 個帳號的群組隱藏，回訪與未回訪、共同及各自使用的群組也會檢查。隱藏不代表零。</p>
+<p>去識別化仍有辨識風險。產品分析用的週報不能直接當作正式研究資料，須另確認研究同意與使用範圍。</p></details></section>
+<footer>未連接正式玩家資料、服務監控或上架管理。</footer></main></html>
