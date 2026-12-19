@@ -20,6 +20,7 @@ test('local Firestore and SQLite: projection, scoped deletion, restart, retry, o
     const original=await other.status();
     const copy=await (await learner.copy()).json();
     assert.equal(copy.firestore.users.words.island.box,3);
+    assert.equal(copy.firestore.events[0].learning.score,80);
     assert.equal(copy.firestore.workspaces.length,1);
     assert.equal(copy.kj.participation[0].ideas[0],'放大說明文字');
     assert.doesNotMatch(JSON.stringify(copy),/never-copy|tokenHash|fixture-/);

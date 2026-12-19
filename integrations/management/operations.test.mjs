@@ -143,3 +143,48 @@ test('staging excludes withdrawn, legacy and earlier consent periods before coun
   await assert.rejects(withCurrentConsent(db,Array(10001).fill(current)));
   await assert.rejects(withCurrentConsent({...db,getAll:async()=>{throw Error()}},[current]));
 });
+
+import {createDownload,reserveDownload} from './download.mjs';
+test('download uses only verified subject, consumes one App Check token and rechecks revocation',async()=>{
+  const call=(extra={},params='')=>new Request('https://example.invalid/export'+params,{method:'POST',headers:{
+    Origin:'https://toefu.app',Authorization:'Bearer mocked','X-Firebase-AppCheck':'fixture',...extra}});
+  let reads=0,identities=0,checks=0;
+  const coll=id=>({id,doc:uid=>{
+    assert.equal(uid,owner.uid);
+    return {parent:{id},get:async()=>({data:()=>({tokens:['secret'],bio:'mine'})}),collection:coll};
+  },where:(_f,_op,uid)=>{assert.equal(uid,owner.uid);return coll(id)},select:()=>({limit:()=>({get:async()=>({size:0,docs:[]})})})});
+  const config={
+    db:{collection:coll},appId:'app',
+    auth:{verifyIdToken:async(_,check)=>{assert.equal(check,true);identities++;return owner}},
+    appCheck:{verifyToken:async(_,o)=>{assert.equal(o.consume,true);checks++;return {appId:'app',alreadyConsumed:false}}},
+    reserve:async()=>true,
+    loadKj:async uid=>{reads++;assert.equal(uid,owner.uid);return {hosted:[],activity:[],participation:[{created_at:10,nickname:'mine',tokenHash:'secret',ideas:['mine']}],private:'secret'}}
+  };
+  const run=createDownload(config);
+  const good=await run(call());
+  assert.equal(good.status,200);assert.equal(identities,2);assert.equal(checks,1);
+  assert.equal(good.headers.get('Cache-Control'),'no-store');
+  assert.doesNotMatch(await good.text(),/secret|tokenHash/);
+  assert.equal((await run(call({},'?uid=other'))).status,400);
+  assert.equal((await run(call({Origin:'https://elsewhere.invalid'}))).status,403);
+  assert.equal((await run(call({Authorization:''}))).status,401);
+  for(const [patch,status] of [[{auth:{verifyIdToken:async()=>({...owner,auth_time:0})}},401],
+    [{appCheck:{verifyToken:async()=>({appId:'app',alreadyConsumed:true})}},401],
+    [{reserve:async()=>false},429],[{reserve:async()=>{throw Error()}},503]]){
+    assert.equal((await createDownload({...config,...patch})(call())).status,status);
+  }
+  assert.equal(reads,1);
+  assert.equal((await createDownload({...config,loadKj:async()=>({})})(call())).status,503);
+  let n=0;
+  const recheck=createDownload({...config,auth:{verifyIdToken:async()=>{if(n++)throw Error('revoked');return owner}}});
+  const response=await recheck(call());assert.equal(response.status,503);assert.doesNotMatch(await response.text(),/mine|secret/);
+});
+test('download rate limit survives handler recreation and is isolated by account',async()=>{
+  const state=new Map();
+  const db={collection:key=>({doc:uid=>key+'/'+uid}),runTransaction:fn=>fn({
+    get:async key=>({data:()=>state.get(key)}),set:(key,val)=>state.set(key,val)})};
+  assert.equal(await reserveDownload(db)('first',1000),true);
+  assert.equal(await reserveDownload(db)('first',300999),false);
+  assert.equal(await reserveDownload(db)('second',2000),true);
+  assert.equal(await reserveDownload(db)('first',301000),true);
+});

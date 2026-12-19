@@ -1,7 +1,7 @@
 // Privileged library only. No HTTP endpoints, destructive adapters or production switches.
-function subject(identity,now){
+export function subject(identity,now){
   const age=now-identity?.auth_time*1000;
-  if(!identity?.uid||typeof identity.uid!=='string'||identity.uid.includes('/')||
+  if(!identity?.uid||typeof identity.uid!=='string'||identity.uid.length>128||identity.uid.includes('/')||!Number.isSafeInteger(identity.auth_time)||
     identity.firebase?.sign_in_provider!=='google.com'||identity.email_verified!==true||
     !Number.isSafeInteger(age)||age<0||age>300000)throw Error('recent Google verification required');
   return identity.uid;
@@ -11,7 +11,7 @@ export async function firestorePortion(db,uid){
   const root=db.collection('hubUsers').doc(uid);
   const output={};
   const single=async(ref,fields)=>{
-    const entry=(await ref.get()).data();
+    const entry=(db.getAll?(await db.getAll(ref,{fieldMask:fields}))[0]:await ref.get()).data();
     if(entry)output[ref.parent.id]=pick(entry,fields);
   };
   await single(root,['consentedAt','consentVersion']);
@@ -28,7 +28,20 @@ export async function firestorePortion(db,uid){
       return pick(row,fields);
     });
   };
-  output.events=await list(root.collection('events'),['tool','kind','clientAt','receivedAt','consentVersion','schemaVersion','runId'],true);
+  output.events=(await list(root.collection('events'),['tool','kind','clientAt','receivedAt','consentVersion','schemaVersion','runId','payload'],true)).map(({payload,...meta})=>{
+    // Never include arbitrary free text, classroom names or secrets from event blobs.
+    let parsed;
+    try{parsed=JSON.parse(payload)}catch{}
+    const learning={};
+    if(parsed&&typeof parsed==='object'){
+      for(const field of ['score','total','correct','durationMs','page','level','completed']){
+        const v=parsed[field];
+        if(typeof v==='boolean'||Number.isSafeInteger(v)&&v>=0)learning[field]=v;
+      }
+      if(meta.tool==='hub'&&['toefu','pr97','readplus','where-they-sit','zhuyin','quickdo','kj','caption'].includes(parsed.tool))learning.destination=parsed.tool;
+    }
+    return {...meta,learning};
+  });
   output.workspaces=await list(root.collection('workspaces'),['tool','key','data','updatedAt']);
   output.preferences=await list(root.collection('preferences'),['fav','saved','recent','pin','updatedAt']);
   for(const collection of ['posts','comments','likes','reposts','reports']){
