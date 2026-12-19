@@ -120,3 +120,25 @@ test('private operator command checks the specified verified Google identity, re
  assert.equal(await bindOwner(auth,conf,'grant'),'verified');assert.equal(await bindOwner(auth,conf,'grant'),'verified');
  assert.deepEqual(record.customClaims,{other:true,hubAdmin:true});assert.equal(count,1);
 });
+
+import {withCurrentConsent} from './firebase-adapter.mjs';
+test('staging excludes withdrawn, legacy and earlier consent periods before counting',async()=>{
+  let reads=0;
+  const db={collection:name=>{assert.equal(name,'hubUsers');return {doc:uid=>uid}},
+    getAll:async(...args)=>{
+      assert.deepEqual(args.pop(),{fieldMask:['consentVersion','consentedAt']});
+      reads+=args.length;
+      return args.map(id=>({id,data:()=>id==='withdrawn'?undefined:{
+        consentVersion:id==='legacy'?1:2,consentedAt:{toMillis:()=>100}
+      }}));
+    }
+  };
+  const event=(uid,at,version=2)=>({uid,owner:uid,receivedAt:at,consentVersion:version});
+  const current=event('active',101);
+  const input=[event('withdrawn',102),event('legacy',101),event('active',99),current,
+    event('older',101,1),{...current,uid:'forged'},event('bad/path',101)];
+  assert.deepEqual(await withCurrentConsent(db,input),[current]);
+  assert.equal(reads,3);
+  await assert.rejects(withCurrentConsent(db,Array(10001).fill(current)));
+  await assert.rejects(withCurrentConsent({...db,getAll:async()=>{throw Error()}},[current]));
+});

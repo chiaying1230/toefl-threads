@@ -39,6 +39,27 @@ export function managementApi(app,config=process.env){
   });
 }
 
+export async function withCurrentConsent(db,rows){
+  if(rows.length>10000)throw new RangeError('source limit');
+  const candidates=rows.filter(r=>r.consentVersion===2 && r.owner===r.uid &&
+    typeof r.owner==='string' && r.owner.length>0 && !r.owner.includes('/') &&
+    Number.isSafeInteger(r.receivedAt));
+  const owners=[...new Set(candidates.map(r=>r.owner))];
+  const accepted=new Map();
+  for(let offset=0;offset<owners.length;offset+=100){
+    const refs=owners.slice(offset,offset+100).map(uid=>db.collection('hubUsers').doc(uid));
+    const snapshots=await db.getAll(...refs,{fieldMask:['consentVersion','consentedAt']});
+    for(const snapshot of snapshots){
+      const data=snapshot.data();
+      if(data?.consentVersion!==2)continue;
+      const since=data.consentedAt?.toMillis();
+      if(Number.isSafeInteger(since)&&since>0)accepted.set(snapshot.id,since);
+    }
+  }
+  // Exclude records from an earlier consent period after withdrawal and re-enrolment.
+  return candidates.filter(r=>accepted.has(r.owner)&&r.receivedAt>=accepted.get(r.owner));
+}
+
 // Run once after closing a complete week, with a separate scheduled worker.
 // create() refuses to replace a frozen report. Review before releasing via trusted operator.
 export async function stageWeek(app,input){
@@ -53,18 +74,18 @@ export async function stageWeek(app,input){
       // small destination payload; never read free-text learning event bodies.
       const directTools=['pr97','readplus','where-they-sit','zhuyin','quickdo','kj','caption','toefu'];
       const [direct,opens]=await Promise.all([
-        base.where('tool','in',directTools).select('uid','tool','kind','receivedAt').limit(limit).get(),
-        base.where('tool','==','hub').where('kind','==','open').select('uid','tool','kind','receivedAt','payload').limit(limit).get()
+        base.where('tool','in',directTools).select('uid','tool','kind','consentVersion','receivedAt').limit(limit).get(),
+        base.where('tool','==','hub').where('kind','==','open').select('uid','tool','kind','consentVersion','receivedAt','payload').limit(limit).get()
       ]);
       if(direct.size+opens.size>=limit)return Array(limit).fill(null);
       return [...direct.docs,...opens.docs].flatMap(doc=>{
         const p=doc.ref.path.split('/');
         if(p.length!==4||p[0]!=='hubUsers'||p[2]!=='events')return [];
         const d=doc.data();
-        return [{owner:p[1],uid:d.uid,tool:d.tool,kind:d.kind,receivedAt:d.receivedAt?.toMillis(),payload:d.tool==='hub'&&d.kind==='open'?d.payload:undefined}];
+        return [{owner:p[1],uid:d.uid,consentVersion:d.consentVersion,tool:d.tool,kind:d.kind,receivedAt:d.receivedAt?.toMillis(),payload:d.tool==='hub'&&d.kind==='open'?d.payload:undefined}];
       });
     }
   };
-  const rows=await source.listEvents(filter,10001);
+  const rows=await withCurrentConsent(db,await source.listEvents(filter,10001));
   await ref.create({...buildWeek(rows,filter),released:false,csvApproved:false});
 }
