@@ -21,5 +21,16 @@
   $('login-signin').onclick=async()=>{const button=$('login-signin');button.disabled=true;try{await HubAccount.signIn();}catch(e){error(e);}finally{button.disabled=false;}};
   $('login-switch').onclick=()=>HubAccount.signOut().catch(error);
   $('accept').onclick=async()=>{const button=$('accept');button.disabled=true;try{await HubAccount.consent();}catch(e){error(e);}finally{button.disabled=false;}};
-  HubEntry.createContinuation({account:HubAccount,target,navigate:url=>location.replace(url),onError:error});
+  HubEntry.createContinuation({account:HubAccount,target,navigate:url=>{
+    const s=HubAccount.getState();
+    if(!s.user||!s.consented)return;
+    try{
+      const key='toefu.islands.1:prefs:user:'+s.user.uid;
+      const prefs=JSON.parse(localStorage.getItem(key)||'{}');
+      const id=targets.findIndex(t=>t.id===target.id)-1;
+      const recent=Array.isArray(prefs.recent)?prefs.recent:[];
+      if(id>=0)localStorage.setItem(key,JSON.stringify({...prefs,recent:[id,...recent.filter(n=>n!==id)].slice(0,8)}));
+    }catch{} // Blocked local storage must not prevent login continuation.
+    location.replace(target.id==='toefu'?'/index.html':url);
+  },onError:error});
 })();
