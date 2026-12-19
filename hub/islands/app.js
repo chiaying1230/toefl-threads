@@ -33,6 +33,7 @@ function save(){
  const key='prefs:'+owner
  const recent=identity.consented?person.recent:read(key,{}).recent
  write(key,{...person,recent})
+ if(prefSession?.on)void syncPrefs(prefSession)
 }
 function refreshAccount(s){
  const next=s.user?'user:'+s.user.uid:s.ready&&s.status!=='error'?'visitor':''
@@ -42,6 +43,7 @@ function refreshAccount(s){
  if(change){
   generation++;inFlight?.abort();inFlight=null;activity=[];reportState=''
   owner=next;person=owner?loadPerson():fresh()
+  initPrefs()
   hero=person.pin??person.recent[0]??4
   term='';cat='all'
   go(routed(),true)
@@ -58,7 +60,7 @@ function launch(i){
   location.assign(i===0?'/index.html':new URL(target.destination).pathname)
  }else location.assign('login.html?tool='+t.id)
 }
-function localLabel(){return identity.user?'只保存在此瀏覽器的目前帳號。':'只保存在此瀏覽器，登入後會切換至個人收藏。'}
+function localLabel(){return prefSession?.on?'依目前帳號同步。可至個人空間確認同步狀態。':identity.user?'只保存在此瀏覽器的目前帳號。':'只保存在此瀏覽器，登入後會切換至個人收藏。'}
 const avatar=i=>'<span aria-hidden="true" class="avatar a'+i+'" style="--x:'+(i%4*100/3)+'%;--y:'+(i<4?0:100)+'%;--t:'+T[i].tint+'"></span>'
 const brand=()=>'<button data-act="go:hub" class="brand" aria-label="toEfu 工具箱">'+avatar(0)+'toEfu</button>'
 const btn=(a,txt,key='',cl='')=>'<button class="'+cl+'" data-act="'+a+'">'+icon(key)+txt+'</button>'
@@ -131,17 +133,18 @@ function historyPanel(){
 }
 function personal(p){
  const favorites=p==='favorites',ids=favorites?person.fav:person.recent
- const prefix=p==='profile'?'<div class="actions">'+btn('go:privacy','隱私中心','shield-check','outline')+btn('go:favorites','我的收藏','bookmark','outline')+btn('go:recent','最近使用','clock','outline')+'</div><section id="historyPanel" aria-live="polite" class="panel"></section><h2>最近使用</h2>':''
- $('#view').innerHTML=prefix+'<p class="scope">'+(favorites?localLabel():'僅列出登入並同意後，在此瀏覽器從工具箱直接開啟的工具。')+'</p>'+
+ const prefix=p==='profile'?'<section id="prefsPanel" class="panel"></section><div class="actions">'+btn('go:privacy','隱私中心','shield-check','outline')+btn('go:favorites','我的收藏','bookmark','outline')+btn('go:recent','最近使用','clock','outline')+'</div><section id="historyPanel" aria-live="polite" class="panel"></section><h2>最近使用</h2>':''
+ $('#view').innerHTML=prefix+'<p class="scope">'+(favorites?localLabel():'顯示登入並同意後開啟的工具。同步設定請見個人空間。')+'</p>'+
  (ids.length?rows(ids):'<div class="panel"><p>'+(favorites?'按下工具旁的書籤，或播放器中的愛心，就能在這裡找到它。':'目前沒有最近使用的工具。')+'</p>'+btn('go:hub','探索工具','layout-grid','outline')+'</div>')+
  (favorites&&person.saved.length?filmsSection(false,true):'')
- if(p==='profile')historyPanel()
+ if(p==='profile'){historyPanel();syncStatus()}
 }
 function privacy(){
  $('#view').innerHTML='<section class="panel"><h2>帳號與同步</h2><p>'+(identity.consented?'已同意共用紀錄。請到帳號頁查看待同步狀態。':'目前未確認共用紀錄同意狀態。')+'</p>'+btn('go:profile','查看帳號','','outline')+' <a href="privacy.html">查看完整紀錄與保留說明</a></section>'+
- '<h2>這部裝置</h2><p>收藏、釘選和最近使用保存在此瀏覽器，依帳號分開。共用裝置請記得登出。短片練習不會上傳答案。</p><label class="line">自動顯示短片小窗<input id="auto" type="checkbox" '+(!read('off',false)?'checked':'')+'></label>'+
+ '<section id="prefsPanel" class="panel"></section><h2>這部裝置</h2><p>預設保存在此瀏覽器，依帳號分開。共用裝置請記得登出。短片練習不會上傳答案。</p><label class="line">自動顯示短片小窗<input id="auto" type="checkbox" '+(!read('off',false)?'checked':'')+'></label>'+
  '<h2>各工具的紀錄範圍</h2>'+T.map(t=>'<details><summary>'+t.title+'</summary><p>'+t.record+'。'+t.about+'</p></details>').join('')+
  '<h2>下載與刪除</h2><p>可以從帳號頁匯出待同步紀錄。整個帳號的資料下載、單一工具及跨工具資料刪除仍未開放自助操作。需要協助請聯絡網站管理者。</p>'
+ syncStatus()
  $('#auto').onchange=e=>{if(write('off',!e.target.checked)){write('until',0);floatState='wait';tell('已更新小窗偏好')}else e.target.checked=!e.target.checked}
 }
 function progress(i){
@@ -241,3 +244,53 @@ window.addEventListener('DOMContentLoaded',()=>{
  go(routed(),true)
  HubAccount.subscribe(refreshAccount)
 })
+
+// Only a user gesture on this device opts into preference sync.
+let prefSession=null
+function syncStatus(){
+ const pane=$('#prefsPanel');if(!pane)return
+ const s=prefSession
+ pane.innerHTML='<h2>跨裝置同步</h2><p>此功能分階段開放。自願開啟後，會合併這個帳號的收藏工具、短片收藏、釘選及最近開啟的工具。首次同步請在每台裝置各開啟一次。停用只停止本機同步，不刪除雲端資料。</p>'
+ if(!s){pane.insertAdjacentHTML('beforeend','<p>請先登入並確認紀錄說明。</p>');return}
+ const label=s.busy?'正在同步…':s.error?s.error:s.on?'已在這台裝置開啟同步。':'目前只保存在此瀏覽器。'
+ pane.insertAdjacentHTML('beforeend','<p role="status">'+label+'</p><div class="actions">'+
+ '<button class="primary" id="exchangePrefs" '+(s.busy?'disabled':'')+'>'+(s.on?'立即同步':'同意並開啟同步')+'</button>'+
+ (s.on?'<button class="outline" id="stopPrefs" '+(s.busy?'disabled':'')+'>停止此裝置同步</button>':'')+'</div>')
+ $('#exchangePrefs').onclick=()=>syncPrefs(s,true)
+ if($('#stopPrefs'))$('#stopPrefs').onclick=()=>{
+  if(write(s.key,{on:false,base:s.base})){s.on=false;s.error='';syncStatus()}
+ }
+}
+function initPrefs(){
+ prefSession=null
+ if(!identity.consented||!identity.user||!window.HubPrefs)return
+ const uid=identity.user.uid,key='cloud:'+owner,prior=read(key,{})
+ const s=prefSession={key,uid,on:prior.on===true,base:prior.base||null,error:'',busy:false}
+ if(s.on)void syncPrefs(s)
+}
+async function syncPrefs(s,manual=false){
+ if(!s||prefSession!==s||(!manual&&!s.on))return
+ if(s.busy){s.dirty=true;return}
+ const valid=()=>s===prefSession&&HubAccount.getState().user?.uid===s.uid&&HubAccount.getState().consented
+ if(!valid())return
+ s.busy=true;s.error='';syncStatus()
+ const local=HubPrefs.clean(person)
+ try{
+  const out=await HubPrefs.exchange({db:firebase.firestore(),uid:s.uid,base:s.base,local,valid,stamp:()=>firebase.firestore.FieldValue.serverTimestamp()})
+  if(!valid())return
+  const changes=JSON.stringify(local)!==JSON.stringify(HubPrefs.clean(person))
+  person=changes?HubPrefs.merge(local,person,out):out
+  s.base=out;s.on=true
+  if(!write('prefs:'+owner,person)||!write(s.key,{on:true,base:out}))s.error='本機偏好無法儲存，請檢查瀏覽器空間。'
+  if(page==='favorites'&&!$('#pop').open)personal(page)
+  if(page==='hub'&&!$('#pop').open){hero=person.pin??person.recent[0]??hero;drawHero();drawTools()}
+  if(manual&&!s.error)tell('已完成同步')
+ }catch(error){
+  if(valid())s.error=error?.code==='permission-denied'?'此帳號尚未開放同步，偏好仍保留在本機。':'未能完成同步。請保留此裝置的資料，連線後再試。'
+ }finally{
+  s.busy=false
+  if(valid()){syncStatus();if(s.dirty&&!s.error){s.dirty=false;void syncPrefs(s)}}
+ }
+}
+window.addEventListener('online',()=>void syncPrefs(prefSession))
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncPrefs(prefSession)})

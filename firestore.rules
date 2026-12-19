@@ -49,6 +49,30 @@ service cloud.firestore {
           && request.resource.data.receivedAt == request.time;
       }
 
+      // One bounded document. No free text, scores, bearer tokens or messages.
+      match /preferences/islands {
+        function enabled() {
+          return owner() && get(/databases/$(database)/documents/hubUsers/$(uid)).data.consentVersion == 2;
+        }
+        function validList(items, allowed) {
+          return items is list && items.size() <= allowed.size()
+            && items.toSet().size() == items.size() && items.hasOnly(allowed);
+        }
+        function validPrefs(d) {
+          return d.keys().hasOnly(['fav','saved','recent','pin','revision','updatedAt'])
+            && d.keys().hasAll(['fav','saved','recent','pin','revision','updatedAt'])
+            && validList(d.fav,[0,1,2,3,4,5,6,7])
+            && validList(d.recent,[0,1,2,3,4,5,6,7])
+            && validList(d.saved,[0,1,2])
+            && (d.pin == null || (d.pin is int && d.pin >= 0 && d.pin < 8))
+            && d.revision is int && d.updatedAt == request.time;
+        }
+        allow get: if enabled();
+        allow create: if enabled() && validPrefs(request.resource.data) && request.resource.data.revision == 1;
+        allow update: if enabled() && validPrefs(request.resource.data) && request.resource.data.revision == resource.data.revision + 1;
+        allow list, delete: if false;
+      }
+
       match /workspaces/{stateId} {
         allow read: if owner();
         allow create, update: if owner()
