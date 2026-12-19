@@ -250,7 +250,7 @@ let prefSession=null
 function syncStatus(){
  const pane=$('#prefsPanel');if(!pane)return
  const s=prefSession
- pane.innerHTML='<h2>跨裝置同步</h2><p>自願開啟後，會合併這個帳號的收藏工具、短片收藏、釘選及最近開啟的工具。首次同步請在每台裝置各開啟一次。停用只停止本機同步，不刪除雲端資料。</p>'
+ pane.innerHTML='<h2>跨裝置同步</h2><p>此功能分階段開放。自願開啟後，會合併這個帳號的收藏工具、短片收藏、釘選及最近開啟的工具。首次同步請在每台裝置各開啟一次。停用只停止本機同步，不刪除雲端資料。</p>'
  if(!s){pane.insertAdjacentHTML('beforeend','<p>請先登入並確認紀錄說明。</p>');return}
  const label=s.busy?'正在同步…':s.error?s.error:s.on?'已在這台裝置開啟同步。':'目前只保存在此瀏覽器。'
  pane.insertAdjacentHTML('beforeend','<p role="status">'+label+'</p><div class="actions">'+
@@ -285,8 +285,8 @@ async function syncPrefs(s,manual=false){
   if(page==='favorites'&&!$('#pop').open)personal(page)
   if(page==='hub'&&!$('#pop').open){hero=person.pin??person.recent[0]??hero;drawHero();drawTools()}
   if(manual&&!s.error)tell('已完成同步')
- }catch{
-  if(valid())s.error='未能完成同步。請保留此裝置的資料，連線後再試。'
+ }catch(error){
+  if(valid())s.error=error?.code==='permission-denied'?'此帳號尚未開放同步，偏好仍保留在本機。':'未能完成同步。請保留此裝置的資料，連線後再試。'
  }finally{
   s.busy=false
   if(valid()){syncStatus();if(s.dirty&&!s.error){s.dirty=false;void syncPrefs(s)}}

@@ -35,3 +35,11 @@ test('two isolated clients share only their own opted-in preferences',async()=>{
  await assertFails(deleteDoc(ref));await assertFails(getDocs(collection(a,'hubUsers/'+uid+'/preferences')))
  await assertFails(setDoc(doc(a,path+'-other'),valid))
 })
+
+test('switching account during remote read stops the pending write',async()=>{
+ let active=true, writes=0
+ const db={collection:()=>({doc:()=>({collection:()=>({doc:()=>({})})})}),
+   runTransaction:fn=>fn({get:async()=>{active=false;return {exists:false}},set:()=>writes++})}
+ await assert.rejects(HubPrefs.exchange({db,uid:'former',valid:()=>active,local:{fav:[1]},stamp:()=>null}),/changed/)
+ assert.equal(writes,0)
+})
