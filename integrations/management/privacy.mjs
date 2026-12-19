@@ -15,7 +15,9 @@ export async function firestorePortion(db,uid){
     if(entry)output[ref.parent.id]=pick(entry,fields);
   };
   await single(root,['consentedAt','consentVersion']);
-  await single(db.collection('profiles').doc(uid),['name','handle','bio','target','updatedAt']);
+  // Fields persisted by js/store.js. Deliberately omit unknown fields in this user-writable document.
+  await single(db.collection('users').doc(uid),['liked','bookmarked','words','profile','prefs','following','daily','settings','stats','badges','reposted','updatedAt']);
+  await single(db.collection('profiles').doc(uid),['name','handle','bio','target','avatar','photo','updatedAt']);
   await single(db.collection('pushTokens').doc(uid),['prefs','tz','updatedAt']);
   const list=async(query,fields,owner=false)=>{
     const snap=await query.select(...fields,...(owner?['uid']:[])).limit(1001).get();
@@ -26,11 +28,13 @@ export async function firestorePortion(db,uid){
       return pick(row,fields);
     });
   };
-  output.events=await list(root.collection('events'),['tool','kind','clientAt','receivedAt'],true);
+  output.events=await list(root.collection('events'),['tool','kind','clientAt','receivedAt','consentVersion','schemaVersion','runId'],true);
   output.workspaces=await list(root.collection('workspaces'),['tool','key','data','updatedAt']);
   output.preferences=await list(root.collection('preferences'),['fav','saved','recent','pin','updatedAt']);
   for(const collection of ['posts','comments','likes','reposts','reports']){
-    const fields=['createdAt','postId'];
+    const fields=['createdAt','postId','coll'];
+    if(collection==='reports')fields.push('kind','reason');
+    if(collection==='posts')fields.push('quoteOf');
     if(['posts','comments'].includes(collection))fields.push('text');
     output[collection]=await list(db.collection(collection).where('uid','==',uid),fields,true);
   }
@@ -56,13 +60,15 @@ export async function kjPortion(db,uid){
   }));
   return {hosted,activity,participation};
 }
-export async function personalCopy(request,{verifyRecent,readFirestore,readKj}){
+export async function personalCopy(request,{verifyRecent,readFirestore,readKj,recheckIdentity}){
   if(request.method!=='POST'||request.body||new URL(request.url).search)throw Error('no identity parameters');
-  const uid=subject(await verifyRecent(request),Date.now());
+  const identity=await verifyRecent(request);
+  const uid=subject(identity,Date.now());
   const [firestore,kj]=await Promise.all([readFirestore(uid),readKj(uid)]);
   if(!firestore||!kj)throw Error('source unavailable');
-  const body=JSON.stringify({partial:true,firestore,kj,
-    excludes:['legacy TOEFU user state','event payloads','shared classroom work','anonymous activity','credentials','security limits','backups','device caches']});
+  if(subject(await recheckIdentity(request),Date.now())!==uid)throw Error('identity changed');
+  const body=JSON.stringify({partial:true,issuedAt:new Date().toISOString(),account:pick(identity,['email','name']),firestore,kj,
+    excludes:['unreviewed event payloads','reports containing other people','shared classroom work','anonymous activity','credentials','security limits','backups','device caches']});
   if(Buffer.byteLength(body)>5_000_000)throw Error('offline review required');
   return new Response(body,{headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
     'Content-Disposition':'attachment; filename="toefu-partial.json"','X-Content-Type-Options':'nosniff'}});

@@ -81,11 +81,12 @@ test('Firestore export omits push tokens and other authors',async()=>{
 });
 const post=body=>new Request('https://example.invalid/private',{method:'POST',body});
 test('download requires fresh owner, no identity input, no false success on missing source',async()=>{
-  const opts={verifyRecent:async()=>owner,readFirestore:async uid=>({user:uid}),readKj:async()=>({})};
+  const opts={verifyRecent:async()=>owner,recheckIdentity:async()=>owner,readFirestore:async uid=>({user:uid}),readKj:async()=>({})};
   const res=await personalCopy(post(),opts);
   assert.equal(res.headers.get('Cache-Control'),'no-store');assert.equal((await res.json()).partial,true);
   await assert.rejects(personalCopy(post('other'),opts));
   await assert.rejects(personalCopy(post(),{...opts,readKj:async()=>null}));
+  await assert.rejects(personalCopy(post(),{...opts,recheckIdentity:async()=>({...owner,uid:'switched'})}));
   await assert.rejects(personalCopy(post(),{...opts,verifyRecent:async()=>({...owner,auth_time:0})}));
 });
 test('rehearsal blocks shared data, pauses after a fault and resumes before identity removal',async()=>{
