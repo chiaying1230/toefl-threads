@@ -103,9 +103,11 @@
     return out;
   }
 
-  function handleFrom(u) {
-    var base = (u.email || "").split("@")[0] || u.displayName || "";
-    return base.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "toefu_learner";
+  // Handles are public, so a new account gets a random one: never anything taken from the email or real name.
+  function randomHandle() {
+    var abc = "abcdefghjkmnpqrstuvwxyz23456789", bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
+    return "tofu_" + Array.from(bytes, function (b) { return abc[b % abc.length]; }).join("");
   }
 
   function millis(ts) {
@@ -380,7 +382,7 @@
       var s;
       if (!cloudState) {
         s = withDefaults(cached || guest);
-        s.profile = cached ? s.profile : { name: u.displayName || guest.profile.name, handle: handleFrom(u), avatar: guest.profile.avatar };
+        s.profile = cached ? s.profile : { name: u.displayName || guest.profile.name, handle: randomHandle(), avatar: guest.profile.avatar };
       } else {
         s = alreadyMerged ? withDefaults(cloudState) : mergeInto(cloudState, guest);
       }
